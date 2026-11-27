@@ -1,0 +1,2226 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>استوديو تحريك البارالاكس واللعبة التفاعلية 2D (1920×1080)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        * { font-family: 'Cairo', sans-serif; }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #1f2937; }
+        ::-webkit-scrollbar-thumb { background: #4b5563; border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: #6b7280; }
+        .transparent-bg {
+            background-color: #111827;
+            background-image: linear-gradient(45deg, #1f2937 25%, transparent 25%), 
+                              linear-gradient(-45deg, #1f2937 25%, transparent 25%), 
+                              linear-gradient(45deg, transparent 75%, #1f2937 75%), 
+                              linear-gradient(-45deg, transparent 75%, #1f2937 75%);
+            background-size: 20px 20px;
+            background-position: 0 0, 0 10px, 10px -10px, -10px 0px;
+        }
+    </style>
+</head>
+<body class="bg-gray-950 text-gray-100 min-h-screen flex flex-col justify-between overflow-x-hidden">
+
+    <!-- Header Section -->
+    <header class="bg-gray-900 border-b border-gray-800 px-6 py-4 flex flex-wrap justify-between items-center shadow-lg gap-4">
+        <div class="flex items-center gap-3">
+            <div class="bg-indigo-600 p-2.5 rounded-xl shadow-indigo-500/30 shadow-lg">
+                <i class="fa-solid me-1 fa-gamepad text-2xl text-white"></i>
+            </div>
+            <div>
+                <h1 class="text-xl font-bold text-white tracking-wide">مُحرك البارالاكس واللعبة التفاعلية 2D (مع نظام الهدايا المخفية والأصوات)</h1>
+                <p class="text-xs text-gray-400">الرئيسية عند X=650 • المطاردة عند X=150 • هدايا مخفية داخل الصناديق</p>
+            </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3 bg-gray-800 p-2 rounded-xl border border-gray-700">
+            <label class="flex items-center gap-2 bg-amber-600 hover:bg-amber-500 text-white font-bold px-4 py-2 rounded-lg transition-all duration-200 shadow-md cursor-pointer">
+                <i class="fa-solid fa-folder-open"></i>
+                <span>رفع مجلد الصور</span>
+                <input type="file" id="folder-upload-input" webkitdirectory directory multiple onchange="handleFolderUpload(event)" class="hidden">
+            </label>
+
+            <button onclick="triggerPlayerJump()" class="flex items-center gap-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-4 py-2 rounded-lg transition-all duration-200 shadow-md">
+                <i class="fa-solid fa-arrow-up"></i>
+                <span>قفز (Space)</span>
+            </button>
+<button onclick="triggerPlayerSlide()" class="flex items-center gap-2 bg-cyan-600 hover:bg-cyan-500 text-white font-bold px-4 py-2 rounded-lg transition-all duration-200 shadow-md">
+    <i class="fa-solid fa-arrow-down"></i>
+    <span>تزحلق (S / ↓)</span>
+</button>
+            <div class="h-6 w-px bg-gray-700 mx-1"></div>
+
+            <button id="btn-play-pause" onclick="togglePlay()" class="flex items-center gap-2 bg-indigo-600 hover:bg-indigo-500 text-white font-semibold px-4 py-2 rounded-lg transition-all duration-200 shadow-md">
+                <i id="icon-play-pause" class="fa-solid fa-pause"></i>
+                <span id="text-play-pause">إيقاف مؤقت</span>
+            </button>
+            <button onclick="resetScene()" class="flex items-center gap-2 bg-gray-700 hover:bg-gray-600 text-gray-200 font-semibold px-3 py-2 rounded-lg transition-all">
+                <i class="fa-solid fa-rotate-right"></i>
+                <span>إعادة اللعب</span>
+            </button>
+            <div class="h-6 w-px bg-gray-700 mx-1"></div>
+            <div class="flex items-center gap-2 px-2">
+                <label for="master-speed" class="text-xs font-semibold text-gray-300">السرعة:</label>
+                <input type="range" id="master-speed" min="0" max="3" step="0.1" value="1" oninput="updateMasterSpeed(this.value)" class="w-24 accent-indigo-500 cursor-pointer">
+                <span id="val-master-speed" class="text-xs font-mono text-indigo-400 w-8">1.0x</span>
+            </div>
+        </div>
+    </header>
+
+    <div id="import-toast" class="hidden fixed bottom-5 left-5 z-50 bg-gray-900 border border-emerald-500/60 text-white px-4 py-3 rounded-xl shadow-2xl flex items-center gap-3 transition-all">
+        <i class="fa-solid fa-circle-check text-emerald-400 text-xl"></i>
+        <div id="import-toast-msg" class="text-xs leading-relaxed"></div>
+    </div>
+
+    <!-- Main Workspace -->
+    <main class="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-6 p-4 md:p-6 max-w-[1800px] w-full mx-auto">
+        
+        <section class="lg:col-span-5 xl:col-span-4 flex flex-col gap-4">
+            <div class="bg-gray-900 border border-gray-800 rounded-2xl p-4 shadow-xl flex flex-col gap-4 max-h-[calc(100vh-140px)]">
+                <div class="flex justify-between items-center border-b border-gray-800 pb-3">
+                    <h2 class="text-lg font-bold flex items-center gap-2 text-indigo-400">
+                        <i class="fa-solid fa-sliders"></i>
+                        <span>قائمة الطبقات</span>
+                    </h2>
+                    <button onclick="addNewLayer()" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold px-3 py-2 rounded-lg transition-all flex items-center gap-1.5 shadow-lg shadow-emerald-900/40">
+                        <i class="fa-solid fa-plus"></i>
+                        <span>إضافة طبقة</span>
+                    </button>
+                </div>
+
+                <div class="bg-gray-800/90 p-3 rounded-xl border border-indigo-500/30 space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold text-indigo-300"><i class="fa-solid fa-person-running ml-1"></i> إعدادات اللاعب والتصادم</span>
+                        <label class="flex items-center gap-1.5 text-[11px] text-gray-300 cursor-pointer">
+                            <input type="checkbox" id="toggle-hitboxes" onchange="showHitboxes = this.checked" class="accent-rose-500 rounded">
+                            <span>إظهار مربعات التصادم</span>
+                        </label>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2 text-xs">
+                        <div class="flex items-center justify-between bg-gray-900 px-2.5 py-1.5 rounded-lg border border-gray-700">
+                            <span class="text-gray-400 text-[11px]">قوة القفز:</span>
+                            <input type="number" id="input-jump-force" value="25" min="10" max="50" onchange="playerPhysics.jumpForce = parseFloat(this.value) || 25"
+                                   class="w-14 bg-gray-950 text-center font-mono text-emerald-400 text-xs py-0.5 rounded border border-gray-700">
+                        </div>
+                        <div class="flex items-center justify-between bg-gray-900 px-2.5 py-1.5 rounded-lg border border-gray-700">
+                            <span class="text-gray-400 text-[11px]">الجاذبية:</span>
+                            <input type="number" id="input-gravity" value="1.15" step="0.05" min="0.2" max="3" onchange="playerPhysics.gravity = parseFloat(this.value) || 1.15"
+                                   class="w-14 bg-gray-950 text-center font-mono text-amber-400 text-xs py-0.5 rounded border border-gray-700">
+                        </div>
+                    </div>
+                </div>
+
+                <div id="layers-list" class="flex-1 overflow-y-auto space-y-3 pr-1"></div>
+            </div>
+        </section>
+
+        <section class="lg:col-span-7 xl:col-span-8 flex flex-col gap-4">
+            <div class="bg-gray-900 border border-gray-800 rounded-2xl p-4 shadow-xl flex flex-col h-full">
+                <div class="flex justify-between items-center mb-3">
+                    <h2 class="text-lg font-bold text-gray-200 flex items-center gap-2">
+                        <i class="fa-solid fa-display text-indigo-400"></i>
+                        <span>شاشة اللعب المباشرة (الرئيسية عند 650 والمطاردة عند 150)</span>
+                    </h2>
+                    <div class="flex items-center gap-3">
+                        <div class="flex items-center gap-2 bg-gray-800 px-3 py-1.5 rounded-lg border border-gray-700">
+                            <span class="text-xs text-gray-400">الدقة:</span>
+                            <select id="canvas-resolution" onchange="changeResolution(this.value)" class="bg-transparent text-xs text-indigo-300 font-semibold focus:outline-none cursor-pointer">
+                                <option value="1920x1080" class="bg-gray-900" selected>1920 × 1080 (FHD أفقي)</option>
+                                <option value="1280x720" class="bg-gray-900">1280 × 720 (HD)</option>
+                                <option value="1080x1920" class="bg-gray-900">1080 × 1920 (عمودي)</option>
+                            </select>
+                        </div>
+                        <button onclick="toggleFullScreen()" class="bg-gray-800 hover:bg-gray-700 text-gray-300 p-2 rounded-lg border border-gray-700 transition" title="ملء الشاشة">
+                            <i class="fa-solid fa-expand"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="relative flex-1 transparent-bg rounded-xl overflow-hidden border border-gray-800 flex items-center justify-center min-h-[350px] md:min-h-[500px]">
+                    <canvas id="parallaxCanvas" onpointerdown="triggerPlayerJump()" class="w-full h-auto aspect-video max-h-[72vh] shadow-2xl cursor-pointer select-none"></canvas>
+                </div>
+
+                <div class="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-3">
+                    <div class="bg-gray-800/60 border border-gray-800 rounded-xl p-3 text-center">
+                        <span class="text-xs text-gray-400 block">العملات المجمعة</span>
+                        <span id="stat-coins" class="text-lg font-bold text-amber-400">0</span>
+                    </div>
+                    <div class="bg-gray-800/60 border border-gray-800 rounded-xl p-3 text-center">
+                        <span class="text-xs text-gray-400 block">القلوب المتبقية</span>
+                        <span id="stat-hearts" class="text-lg font-bold text-rose-500">3</span>
+                    </div>
+                    <div class="bg-gray-800/60 border border-gray-800 rounded-xl p-3 text-center">
+                        <span class="text-xs text-gray-400 block">معدل الأطر (FPS)</span>
+                        <span id="stat-fps" class="text-lg font-bold text-emerald-400">60</span>
+                    </div>
+                    <div class="bg-gray-800/60 border border-gray-800 rounded-xl p-3 text-center">
+                        <span class="text-xs text-gray-400 block">حالة اللعب</span>
+                        <span id="stat-status" class="text-lg font-bold text-emerald-400">يعمل</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script>
+      let customLevelData = {
+    "stageName": "المرحلة الأولى",
+
+    "obstacles": [
+        // الجزء الأول: التعريف بالعقبات
+            { "imageIndex": 2, "gap": 380, "offsetY": 370 },
+ 
+        
+        { "imageIndex": 2, "gap": 50, "offsetY": 0 },
+        { "imageIndex": 2, "gap": 50, "offsetY": 185, "gift": "m9raj" },
+        { "imageIndex": 2, "gap": 500, "offsetY": 370},
+       { "imageIndex": 0, "gap": 20, "offsetY": 0 },
+        { "imageIndex": 2, "gap": 0, "offsetY": 185 },
+        { "imageIndex": 2, "gap": 0, "offsetY": 185 },
+        { "imageIndex": 2, "gap": 450, "offsetY": 185, "gift": "zaytoun" },
+
+       { "imageIndex": 2, "gap": 0, "offsetY": 180 },
+    { "imageIndex": 2, "gap": 0, "offsetY": 90 },
+    { "imageIndex": 2, "gap": 120, "offsetY": 0 },
+
+        { "imageIndex": 2, "gap": 120, "offsetY": 0 },
+    { "imageIndex": 2, "gap": 120, "offsetY": 100, "gift": "nba9" },
+    { "imageIndex": 2, "gap": 120, "offsetY": 200 },
+    { "imageIndex": 2, "gap": 120, "offsetY": 100 },
+    { "imageIndex": 2, "gap": 120, "offsetY": 0, "gift": "tmar" },
+
+     { "imageIndex": 2, "gap": 100, "offsetY": 185, "gift": "wlma" },
+    { "imageIndex": 2, "gap": 0, "offsetY": 185 },
+    { "imageIndex": 2, "gap": 100, "offsetY": 185 },
+      { "imageIndex": 2, "gap": 100, "offsetY": 185, "gift": "cih" },
+    { "imageIndex": 2, "gap": 0, "offsetY": 185 },
+    { "imageIndex": 2, "gap": 100, "offsetY": 185 },
+    { "imageIndex": 2, "gap": 100, "offsetY": 0 },
+    { "imageIndex": 2, "gap": 100, "offsetY": 185 },
+    { "imageIndex": 2, "gap": 100, "offsetY": 0 },
+    { "imageIndex": 2, "gap": 100, "offsetY": 185, "gift": "iphon" },
+    { "imageIndex": 2, "gap": 0, "offsetY": 0 },
+    { "imageIndex": 2, "gap": 0, "offsetY": 0 },
+    { "imageIndex": 2, "gap": 0, "offsetY": 0 },
+     { "imageIndex": 2, "gap": 180, "offsetY": 0 },
+     { "imageIndex": 2, "gap": 180, "offsetY": 0, "gift": "enr2" },
+     { "imageIndex": 2, "gap": 180, "offsetY": 0 },
+     { "imageIndex": 2, "gap": 180, "offsetY": 0 },
+    { "imageIndex": 2, "gap": 100, "offsetY": 90, "gift": "t3am" },
+    { "imageIndex": 2, "gap": 100, "offsetY": 180 },
+    { "imageIndex": 2, "gap": 100, "offsetY": 90 },
+    { "imageIndex": 2, "gap": 380, "offsetY": 0, "gift": "iphon" },
+    { "imageIndex": 2, "gap": 0, "offsetY": 0 },
+    { "imageIndex": 2, "gap": 0, "offsetY": 0 },
+    { "imageIndex": 2, "gap": 0, "offsetY": 0, "gift": "enr1"},
+  { "imageIndex": 2, "gap": 0, "offsetY": 0 },
+    { "imageIndex": 2, "gap": 0, "offsetY": 0, "gift": "zayt"},
+        { "imageIndex": 2, "gap": 100, "offsetY": 180 },
+    { "imageIndex": 2, "gap": 100, "offsetY": 90 },
+    { "imageIndex": 2, "gap": 380, "offsetY": 0, "gift": "sawma3a" },
+
+    ]
+};
+        let isPlaying = true;
+        let masterSpeedMultiplier = 1.0;
+        let canvas, ctx;
+        let lastTime = performance.now();
+        let fpsCounter = 60;
+        let frameCount = 0;
+        let lastFpsUpdate = performance.now();
+        let layers = [];
+        let showHitboxes = false;
+        
+        // خريطة لتخزين الهدايا المخفية (مقا, نبق, زيت, مال) وأصواتها
+        let hiddenGiftImages = {};
+        let giftAudioCache = {};
+
+    
+
+        let avatarPlayerImg = null;
+        let avatarChaserImg = null;
+
+        const gameState = {
+            coins: 0,
+            score: 0,          // النتيجة الرقمية في المنتصف مثل Score : 2450
+            hearts: 3,
+            maxHearts: 3,      // 3 قلوب حمراء مثل الصورة
+            isGameOver: false,
+            isLoading: false,  // حالة شاشة التحميل
+            loadingProgress: 0,
+            shakeTimer: 0,
+            shakeIntensity: 0,
+            flashAlpha: 0,
+            particles: [],
+            floatingTexts: []
+        };
+        const playerPhysics = {
+            vy: 0,
+            jumpOffset: 0,
+            prevJumpOffset: 0,
+            jumpForce: 25,
+            gravity: 1.15,
+            isGrounded: true,
+            jumpCount: 0,
+            maxJumps: 2,
+            invulnerableTimer: 0
+        };
+
+        window.addEventListener('keydown', (e) => {
+            if (document.activeElement && (document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'SELECT')) {
+                return;
+            }
+            if (e.code === 'ArrowDown' || e.code === 'KeyS') {
+                e.preventDefault();
+                triggerPlayerSlide();
+            }
+            if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
+                e.preventDefault();
+                if (gameState.isGameOver) {
+                    resetScene();
+                } else {
+                    triggerPlayerJump();
+                }
+            } else if (e.code === 'KeyR' && gameState.isGameOver) {
+                resetScene();
+            }
+        });
+const chaseState = {
+    baseX: 150,
+    minX: 50,          // أقصى تراجع للخلف (أمان أكبر للاعب)
+    catchBuffer: 85,   // المسافة الفاصلة التي تعني أن المطاردة أمسكت باللاعب
+    targetX: 150,      // الموضع المستهدف الذي تتحرك نحوه المطاردة بنعومة
+    currentSpeed: 140, // سرعة اقتراب/ابتعاد المطاردة (بكسل/ثانية)
+    caughtTriggered: false
+};
+function triggerLoadingScreen(durationMs = 1500) {
+            gameState.isLoading = true;
+            gameState.loadingProgress = 0;
+            const startTime = performance.now();
+
+            function stepLoading(now) {
+                const elapsed = now - startTime;
+                gameState.loadingProgress = Math.min(100, (elapsed / durationMs) * 100);
+                if (gameState.loadingProgress < 100) {
+                    requestAnimationFrame(stepLoading);
+                } else {
+                    setTimeout(() => {
+                        gameState.isLoading = false;
+                    }, 200);
+                }
+            }
+            requestAnimationFrame(stepLoading);
+        }
+function getMaxChaseX(playerLayer) {
+    const playerX = playerLayer ? playerLayer.x : 650;
+    return playerX - chaseState.catchBuffer;
+}
+
+function adjustChaseDistance(deltaPx, label = '', color = '#fbbf24', spawnAtPlayer = true) {
+    const chaserLayer = layers.find(l => l.role === 'chase-player' && l.visible);
+    const playerLayer = layers.find(l => l.role === 'player' && l.visible);
+    if (!chaserLayer) return;
+
+    const maxX = getMaxChaseX(playerLayer);
+    // deltaPx موجبة = تقترب المطاردة (يزداد x)
+    // deltaPx سالبة = تبتعد المطاردة (ينقص x)
+    chaseState.targetX = Math.max(
+        chaseState.minX,
+        Math.min(maxX, chaseState.targetX + deltaPx)
+    );
+
+    if (label && playerLayer) {
+        const box = getLayerHitbox(playerLayer);
+        if (box && spawnAtPlayer) {
+            spawnFloatingText(box.x + box.w / 2, box.y - 45, label, color);
+        }
+    }
+}
+
+function updateChaseAI(deltaTime) {
+    if (!isPlaying || gameState.isGameOver) return;
+
+    const chaserLayer = layers.find(l => l.role === 'chase-player' && l.visible);
+    const playerLayer = layers.find(l => l.role === 'player' && l.visible);
+    if (!chaserLayer) return;
+
+    const maxX = getMaxChaseX(playerLayer);
+    chaseState.targetX = Math.max(chaseState.minX, Math.min(maxX, chaseState.targetX));
+
+    // حركة ناعمة نحو targetX لتجنب القفزات المفاجئة المزعجة
+    const diff = chaseState.targetX - chaserLayer.x;
+    const step = chaseState.currentSpeed * masterSpeedMultiplier * deltaTime;
+
+    if (Math.abs(diff) <= step) {
+        chaserLayer.x = chaseState.targetX;
+    } else {
+        chaserLayer.x += Math.sign(diff) * step;
+    }
+
+    // تحريك المطاردة للأعلى قليلاً عند القفز إذا أردت إحساس مطاردة أوضح (اختياري)
+    // التحقق من إمساك المطاردة باللاعب عند اقترابها جداً
+    if (playerLayer && !chaseState.caughtTriggered && chaserLayer.x >= maxX - 4) {
+        chaseState.caughtTriggered = true;
+        gameState.hearts = Math.max(0, gameState.hearts - 1);
+        playerPhysics.invulnerableTimer = 1.6;
+        gameState.shakeTimer = 0.4;
+        gameState.shakeIntensity = 20;
+        gameState.flashAlpha = 0.5;
+
+        // بعد الضربة، نُبعد المطاردة قليلاً حتى لا تُنهي اللعبة في نفس اللحظة إلا إذا نفدت القلوب
+        chaseState.targetX = Math.max(chaseState.minX, chaseState.targetX - 140);
+        spawnFloatingText(playerLayer.x + 40, canvas.height - 260, 'اقترب المطارِد! -1 ❤️', '#f43f5e');
+        updateGameStatsUI();
+
+        if (gameState.hearts <= 0) {
+            gameState.isGameOver = true;
+            document.getElementById('stat-status').innerText = 'انتهت اللعبة';
+            document.getElementById('stat-status').className = 'text-lg font-bold text-rose-500';
+        }
+    }
+
+    if (chaserLayer.x < maxX - 25) {
+        chaseState.caughtTriggered = false;
+    }
+}
+        function triggerPlayerJump() {
+            if (gameState.isGameOver) {
+                resetScene();
+                return;
+            }
+            if (!isPlaying) return;
+
+            if (playerPhysics.isGrounded || playerPhysics.jumpCount < playerPhysics.maxJumps) {
+                playerPhysics.vy = playerPhysics.jumpForce;
+                playerPhysics.isGrounded = false;
+                playerPhysics.jumpCount++;
+
+                const playerLayer = layers.find(l => l.role === 'player');
+                if (playerLayer) {
+                    const box = getLayerHitbox(playerLayer);
+                    if (box) {
+                        spawnParticles(box.x + box.w / 2, box.y + box.h, '#e2e8f0', 8);
+                    }
+                }
+            }
+        }
+
+        function computeImageOpaqueBounds(img) {
+            if (img._opaqueBounds) return img._opaqueBounds;
+            if (!img.complete || img.naturalWidth === 0) return { x: 0, y: 0, w: 1, h: 1 };
+
+            try {
+                const tempC = document.createElement('canvas');
+                const scaleDown = Math.min(1, 256 / Math.max(img.naturalWidth, img.naturalHeight));
+                const w = Math.max(1, Math.floor(img.naturalWidth * scaleDown));
+                const h = Math.max(1, Math.floor(img.naturalHeight * scaleDown));
+                tempC.width = w;
+                tempC.height = h;
+                const tctx = tempC.getContext('2d');
+                tctx.drawImage(img, 0, 0, w, h);
+
+                const data = tctx.getImageData(0, 0, w, h).data;
+                let minX = w, minY = h, maxX = -1, maxY = -1;
+
+                for (let y = 0; y < h; y++) {
+                    for (let x = 0; x < w; x++) {
+                        const alpha = data[(y * w + x) * 4 + 3];
+                        if (alpha > 20) {
+                            if (x < minX) minX = x;
+                            if (x > maxX) maxX = x;
+                            if (y < minY) minY = y;
+                            if (y > maxY) maxY = y;
+                        }
+                    }
+                }
+
+                if (maxX >= minX && maxY >= minY) {
+                    img._opaqueBounds = {
+                        x: minX / w,
+                        y: minY / h,
+                        w: Math.max(0.05, (maxX - minX + 1) / w),
+                        h: Math.max(0.05, (maxY - minY + 1) / h)
+                    };
+                } else {
+                    img._opaqueBounds = { x: 0, y: 0, w: 1, h: 1 };
+                }
+            } catch (e) {
+                img._opaqueBounds = { x: 0, y: 0, w: 1, h: 1 };
+            }
+            return img._opaqueBounds;
+        }
+
+        window.onload = () => {
+            canvas = document.getElementById('parallaxCanvas');
+            ctx = canvas.getContext('2d');
+            changeResolution('1920x1080');
+            loadDemoPresets();
+            renderLayersUI();
+            updateGameStatsUI();
+            requestAnimationFrame(gameLoop);
+        };
+
+        class Layer {
+            constructor(config) {
+                this.id = config.id || 'layer_' + Date.now() + '_' + Math.random().toString(36).substr(2, 4);
+                this.name = config.name || 'طبقة جديدة';
+                this.role = config.role || 'decor';
+                this.mode = config.mode || 'sequence'; 
+                this.speed = config.speed !== undefined ? config.speed : 1;
+                this.fps = config.fps !== undefined ? config.fps : 10;
+                this.scale = config.scale !== undefined ? config.scale : 1.0;
+                this.offsetY = config.offsetY !== undefined ? config.offsetY : 0;
+                this.gap = config.gap || 0;
+                this.randomize = config.randomize || false;
+                this.images = [];
+                this.imageSources = config.imageSources || [];
+                this.imageTypes = config.imageTypes || [];
+                this.currentFrame = 0;
+                this.frameTimer = 0;
+                this.isSliding = false;
+                this.slideTimer = 0;
+                this.x = config.x !== undefined ? config.x : 0;
+                this.repeat = config.repeat !== undefined ? config.repeat : true;
+                this.visible = true;
+                this.stripTiles = [];
+
+                this.loadImages();
+            }
+
+            loadImages() {
+                this.images = [];
+                if (!this.imageSources || this.imageSources.length === 0) return;
+
+                let loadedCount = 0;
+                this.imageSources.forEach((src, idx) => {
+                    const img = new Image();
+                    img.src = src;
+                    img.itemType = this.imageTypes[idx] || (idx === 1 ? 'heart' : 'coin');
+                    img.onload = () => {
+                        computeImageOpaqueBounds(img);
+                        loadedCount++;
+                        if (loadedCount === this.imageSources.length) {
+                            this.rebuildStrip();
+                        }
+                    };
+                    this.images.push(img);
+                });
+            }
+
+            rebuildStrip() {
+                this.stripTiles = [];
+                if (this.images.length === 0 || !canvas) return;
+
+                let currentWidth = 0;
+                let idx = 0;
+                const targetWidth = canvas.width * 2.5;
+
+                if (this.role === 'obstacle' && customLevelData && customLevelData.obstacles.length > 0) {
+    this.stripTiles = [];
+    if (this.x === 0) this.x = canvas.width * 0.65;
+
+    customLevelData.obstacles.forEach((obs) => {
+        const imgIndex = obs.imageIndex % this.images.length;
+        let assignedGift = null;
+
+        if (obs.gift && hiddenGiftImages[obs.gift]) {
+            assignedGift = {
+                key: obs.gift,
+                img: hiddenGiftImages[obs.gift],
+                revealed: false,
+                collected: false
+            };
+        }
+
+        this.stripTiles.push({
+            imgIndex: imgIndex,
+            collected: false,
+            hit: false,
+            customGap: obs.gap,
+            customOffsetY: obs.offsetY,
+            gift: assignedGift
+        });
+    });
+    return; // إنهاء الدالة بعد بناء العقبات من الـ JSON
+}
+
+                while (currentWidth < targetWidth) {
+                    const imgIndex = this.getNextTileImageIndex(idx);
+                    const img = this.images[imgIndex];
+                    
+                    if (img && img.complete && img.naturalWidth > 0) {
+                        const scaleFactor = (canvas.height / img.naturalHeight) * this.scale;
+                        const w = img.naturalWidth * scaleFactor;
+                        
+                        let tileGap = this.gap;
+                        if (this.role === 'obstacle' || this.role === 'collectible') {
+                            tileGap = 300 + Math.random() * 450;
+                        }
+
+                        // تخصيص هدية مخفية عشوائية لكل صندوق/عقبة
+                        let assignedGift = null;
+                        if (this.role === 'obstacle') {
+                            const giftKeys = Object.keys(hiddenGiftImages);
+                            if (giftKeys.length > 0) {
+                                const randomKey = giftKeys[Math.floor(Math.random() * giftKeys.length)];
+                                assignedGift = {
+                                    key: randomKey,
+                                    img: hiddenGiftImages[randomKey],
+                                    revealed: false
+                                };
+                            }
+                        }
+
+                        this.stripTiles.push({ imgIndex, collected: false, hit: false, customGap: tileGap, gift: assignedGift });
+                        currentWidth += Math.max(20, w + tileGap);
+                    } else {
+                        currentWidth += 200;
+                    }
+                    idx++;
+                    if (idx > 150) break;
+                }
+            }
+
+            getNextTileImageIndex(counter) {
+                if (this.images.length <= 1) return 0;
+                if (this.randomize) {
+                    const lastIdx = this.stripTiles.length > 0 ? this.stripTiles[this.stripTiles.length - 1].imgIndex : -1;
+                    let nextIdx = Math.floor(Math.random() * this.images.length);
+                    if (nextIdx === lastIdx) nextIdx = (nextIdx + 1) % this.images.length;
+                    return nextIdx;
+                }
+                return counter % this.images.length;
+            }
+
+            update(deltaTime) {
+                if (!isPlaying || !this.visible || this.images.length === 0 || gameState.isGameOver) return;
+
+                const moveAmount = this.speed * masterSpeedMultiplier * (deltaTime * 60);
+
+                if (this.mode === 'sequence') {
+                    if (this.stripTiles.length === 0) this.rebuildStrip();
+                    this.x -= moveAmount;
+
+                    if (this.stripTiles.length > 0) {
+                        const firstTile = this.stripTiles[0];
+                        const firstImg = this.images[firstTile.imgIndex];
+
+                        if (firstImg && firstImg.complete && firstImg.naturalWidth > 0) {
+                            const scaleFactor = (canvas.height / firstImg.naturalHeight) * this.scale;
+                            const activeGap = firstTile.customGap !== undefined ? firstTile.customGap : this.gap;
+                            const firstWidth = (firstImg.naturalWidth * scaleFactor) + activeGap;
+
+                            if (firstWidth > 0 && this.x <= -firstWidth) {
+                                this.x += firstWidth;
+                                const removed = this.stripTiles.shift();
+
+                                if (this.repeat) {
+                                    let nextIdx;
+                                    if (this.randomize) {
+                                        const lastIdx = this.stripTiles.length > 0 ? this.stripTiles[this.stripTiles.length - 1].imgIndex : removed.imgIndex;
+                                        nextIdx = Math.floor(Math.random() * this.images.length);
+                                        if (this.images.length > 1 && nextIdx === lastIdx) nextIdx = (nextIdx + 1) % this.images.length;
+                                    } else {
+                                        const lastIdx = this.stripTiles.length > 0 ? this.stripTiles[this.stripTiles.length - 1].imgIndex : removed.imgIndex;
+                                        nextIdx = (lastIdx + 1) % this.images.length;
+                                    }
+                                    
+                                    let newRandomGap = this.gap;
+                                    if (this.role === 'obstacle' || this.role === 'collectible') {
+                                        newRandomGap = 320 + Math.random() * 450;
+                                    }
+
+                                    let assignedGift = null;
+                                    if (this.role === 'obstacle') {
+                                        const giftKeys = Object.keys(hiddenGiftImages);
+                                        if (giftKeys.length > 0) {
+                                            const randomKey = giftKeys[Math.floor(Math.random() * giftKeys.length)];
+                                            assignedGift = { key: randomKey, img: hiddenGiftImages[randomKey], revealed: false };
+                                        }
+                                    }
+
+                                    this.stripTiles.push({ imgIndex: nextIdx, collected: false, hit: false, customGap: newRandomGap, gift: assignedGift });
+                                }
+                            }
+                        }
+                    }
+                } else {
+                    const currentImg = this.images[this.currentFrame];
+                    if (currentImg && currentImg.complete && currentImg.naturalWidth > 0) {
+                        if (this.role !== 'player' && this.role !== 'chase-player') {
+                            this.x -= moveAmount;
+                            const scaleFactor = (canvas.height / currentImg.naturalHeight) * this.scale;
+                            const scaledWidth = currentImg.naturalWidth * scaleFactor;
+                            if (this.repeat && scaledWidth > 0 && this.x <= -scaledWidth) {
+                                this.x %= scaledWidth;
+                            }
+                        }
+                    }
+
+                    const isPlayerJumping = this.role === 'player' && !playerPhysics.isGrounded;
+                    const isPlayerSliding = this.role === 'player' && this.isSliding;
+            if (this.role === 'player' && this.isSliding) {
+    this.slideTimer -= deltaTime;
+    if (this.slideTimer <= 0) {
+        this.isSliding = false;
+    }
+}
+
+if (this.images.length > 1 && this.fps > 0 && !isPlayerJumping && !isPlayerSliding) {
+    this.frameTimer += deltaTime;
+    const frameDuration = 1 / this.fps;
+    if (this.frameTimer >= frameDuration) {
+        this.currentFrame = (this.currentFrame + 1) % this.images.length;
+        this.frameTimer %= frameDuration;
+    }
+}
+                }
+            }
+
+            draw(ctx) {
+                
+                if (!this.visible || this.images.length === 0) return;
+
+                if (this.mode === 'sequence') {
+                    let drawX = this.x;
+                    for (let i = 0; i < this.stripTiles.length; i++) {
+                        const tile = this.stripTiles[i];
+                        const img = this.images[tile.imgIndex];
+                        if (!img || !img.complete || img.naturalWidth === 0) continue;
+
+                        const scaleFactor = (canvas.height / img.naturalHeight) * this.scale;
+                        const drawWidth = img.naturalWidth * scaleFactor;
+                        const drawHeight = canvas.height * this.scale;
+                        const activeOffsetY = tile.customOffsetY !== undefined ? tile.customOffsetY : this.offsetY;
+                        const drawY = canvas.height - drawHeight - activeOffsetY;
+
+                        if (!tile.collected) {
+                            const bobbing = this.role === 'collectible' ? Math.sin(performance.now() * 0.006 + i) * 10 : 0;
+                            ctx.drawImage(img, drawX, drawY + bobbing, drawWidth, drawHeight);
+                        }
+
+                        // رسم الهدية المخفية إذا تم كشف الصندوق
+                        if (tile.gift && !tile.gift.collected && !tile.collected) {
+                            ctx.drawImage(tile.gift.img, drawX + (drawWidth - 250) / 2, drawY+ 450, 250, 250);
+                        }
+
+                        const activeGap = tile.customGap !== undefined ? tile.customGap : this.gap;
+                        drawX += drawWidth + activeGap;
+                        if (drawX > canvas.width) break;
+                    }
+                } else {
+                 
+                    const useSlideImg = this.role === 'player' && this.isSliding && slidePlayerImage && slidePlayerImage.complete && slidePlayerImage.naturalWidth > 0;
+                    const img = useSlideImg ? slidePlayerImage : this.images[this.currentFrame];
+                    if (!img || !img.complete || img.naturalWidth === 0) return;
+                    const scaleFactor = (canvas.height / img.naturalHeight) * this.scale;
+                    const drawWidth = img.naturalWidth * scaleFactor;
+                    const drawHeight = canvas.height * this.scale;
+                    
+                    const extraJumpY = this.role === 'player' ? playerPhysics.jumpOffset : 0;
+                    let drawY = canvas.height - drawHeight - this.offsetY - extraJumpY;
+                    ctx.save();
+                    if (this.role === 'player' && playerPhysics.invulnerableTimer > 0) {
+                        if (Math.floor(playerPhysics.invulnerableTimer * 16) % 2 === 0) {
+                            ctx.globalAlpha = 0.3;
+                        }
+                    }
+
+                    ctx.drawImage(img, this.x, drawY, drawWidth, drawHeight);
+                    ctx.restore();
+                }
+            }
+        }
+
+        function updatePlayerPhysics(deltaTime) {
+            if (!isPlaying || gameState.isGameOver) return;
+
+            const dtScale = deltaTime * 60;
+            playerPhysics.prevJumpOffset = playerPhysics.jumpOffset;
+
+            if (playerPhysics.invulnerableTimer > 0) {
+                playerPhysics.invulnerableTimer = Math.max(0, playerPhysics.invulnerableTimer - deltaTime);
+            }
+
+            if (!playerPhysics.isGrounded || playerPhysics.jumpOffset > 0 || playerPhysics.vy !== 0) {
+                playerPhysics.jumpOffset += playerPhysics.vy * dtScale;
+                playerPhysics.vy -= playerPhysics.gravity * dtScale;
+
+                if (playerPhysics.jumpOffset <= 0) {
+                    playerPhysics.jumpOffset = 0;
+                    playerPhysics.vy = 0;
+                    playerPhysics.isGrounded = true;
+                    playerPhysics.jumpCount = 0;
+                }
+            }
+        }
+
+        function getLayerHitbox(layer) {
+            if (!layer || !layer.visible || layer.images.length === 0) return null;
+            const img = layer.images[layer.currentFrame] || layer.images[0];
+            if (!img || !img.complete || img.naturalWidth === 0) return null;
+
+            const bounds = computeImageOpaqueBounds(img);
+            const scaleFactor = (canvas.height / img.naturalHeight) * layer.scale;
+            const drawWidth = img.naturalWidth * scaleFactor;
+            const drawHeight = canvas.height * layer.scale;
+            const extraJumpY = layer.role === 'player' ? playerPhysics.jumpOffset : 0;
+            const drawY = canvas.height - drawHeight - layer.offsetY - extraJumpY;
+
+            const rawX = layer.x + bounds.x * drawWidth;
+            const rawY = drawY + bounds.y * drawHeight;
+            const rawW = bounds.w * drawWidth;
+            const rawH = bounds.h * drawHeight;
+
+            const padX = rawW * 0.12;
+            const padY = rawH * 0.04;
+
+            return {
+                x: rawX + padX,
+                y: rawY + padY,
+                w: Math.max(10, rawW - padX * 2),
+                h: Math.max(10, rawH - padY * 2),
+                bottom: rawY + rawH
+            };
+        }
+
+        function checkRectOverlap(a, b) {
+            return a.x < b.x + b.w &&
+                   a.x + a.w > b.x &&
+                   a.y < b.y + b.h &&
+                   a.y + a.h > b.y;
+        }
+
+        function playGiftSound(giftKey) {
+            if (giftAudioCache[giftKey]) {
+                giftAudioCache[giftKey].currentTime = 0;
+                giftAudioCache[giftKey].play().catch(e => console.log("Audio play blocked", e));
+            } else {
+                // محاولة تشغيل الصوت بناءً على الامتداد المطلوب (.mp3)
+                const audio = new Audio(`${giftKey}.mp3`);
+                giftAudioCache[giftKey] = audio;
+                audio.play().catch(e => console.log("Audio file missing or blocked", e));
+            }
+        }
+
+        function checkCollisions() {
+            const giftPushBackMap = {
+    zaytoun: 45,
+    nba9: 45,
+    wlma: 65,
+    tmar: 85,
+    iphon: 110,
+    t3am: 125,
+    cih: 140,
+    zayt: 90,
+    sawma3a: 220
+};
+            function getGiftBox(tile, drawX, drawWidth, drawY) {
+    const giftSize = 250;
+    return {
+        x: drawX + (drawWidth - 0) / 2,
+        y: drawY + 450,
+        w: giftSize,
+        h: giftSize
+    };
+}
+            if (!isPlaying || gameState.isGameOver) return;
+
+            const playerLayer = layers.find(l => l.role === 'player' && l.visible);
+            if (!playerLayer) return;
+
+            let playerBox = getLayerHitbox(playerLayer);
+            
+            if (playerBox && playerLayer.isSliding) {
+                // تقليل ارتفاع المربع بنسبة 60% تقريباً عند التزحلق
+                const slideHeightReduction = playerBox.h * 0.6;
+                playerBox.h -= slideHeightReduction;
+                // ضبط الحافة السفلية الجديدة للمربع
+                playerBox.bottom -= slideHeightReduction;
+                // تحريك المربع قليلاً لأسفل ليعكس الشكل المنخفض
+                playerBox.y += slideHeightReduction;
+            }
+            if (!playerBox) return;
+            const chaserLayer = layers.find(l => l.role === 'chase-player' && l.visible);
+            const chaserBox = chaserLayer ? getLayerHitbox(chaserLayer) : null;
+            const prevBottom = playerBox.bottom + (playerPhysics.jumpOffset - playerPhysics.prevJumpOffset);
+
+            layers.forEach(layer => {
+                if (!layer.visible || (layer.role !== 'collectible' && layer.role !== 'obstacle')) return;
+                if (layer.mode !== 'sequence') return;
+
+                let drawX = layer.x;
+                for (let i = 0; i < layer.stripTiles.length; i++) {
+                    const tile = layer.stripTiles[i];
+                    const img = layer.images[tile.imgIndex];
+                    if (!img || !img.complete || img.naturalWidth === 0) continue;
+
+                    const scaleFactor = (canvas.height / img.naturalHeight) * layer.scale;
+                    const drawWidth = img.naturalWidth * scaleFactor;
+                    const drawHeight = canvas.height * layer.scale;
+                    const activeOffsetY = tile.customOffsetY !== undefined ? tile.customOffsetY : this.offsetY;
+                    const drawY = canvas.height - drawHeight - activeOffsetY;
+
+                    if (drawX > canvas.width) break;
+
+                    if (!tile.collected && drawX + drawWidth > 0) {
+                        const bounds = computeImageOpaqueBounds(img);
+                        const itemBox = {
+                            x: drawX + bounds.x * drawWidth,
+                            y: drawY + bounds.y * drawHeight,
+                            w: Math.max(10, bounds.w * drawWidth),
+                            h: Math.max(10, bounds.h * drawHeight)
+                        };
+
+                        if (layer.role === 'collectible') {
+                            if (checkRectOverlap(playerBox, itemBox)) {
+                                tile.collected = true;
+    if (tile.gift) {
+        tile.gift.collected = true;
+    }
+    const isHeart = img.itemType === 'heart';
+
+                                if (isHeart) {
+                                    if (gameState.hearts < gameState.maxHearts) {
+                                        gameState.hearts++;
+                                        spawnFloatingText(itemBox.x + itemBox.w / 2, itemBox.y, '+1 ❤️', '#fb7185');
+                                    } else {
+                                        gameState.coins += 5;
+                                        spawnFloatingText(itemBox.x + itemBox.w / 2, itemBox.y, '+5 🪙', '#fbbf24');
+                                    }
+                                    spawnParticles(itemBox.x + itemBox.w / 2, itemBox.y + itemBox.h / 2, '#f43f5e', 16);
+                                } else {
+                                    gameState.coins++;
+                                    spawnFloatingText(itemBox.x + itemBox.w / 2, itemBox.y, '+1 🪙', '#fde047');
+                                    spawnParticles(itemBox.x + itemBox.w / 2, itemBox.y + itemBox.h / 2, '#facc15', 16);
+                                }
+                                updateGameStatsUI();
+                                
+                            }
+                        } 
+                        else if (layer.role === 'obstacle') {
+                            const horizontalOverlap = (playerBox.x + playerBox.w > itemBox.x + 8) && (playerBox.x < itemBox.x + itemBox.w - 8);
+                            const landingTolerance = 38;
+                            const isAboveOrLanding = playerPhysics.vy <= 0 &&
+                                                     horizontalOverlap &&
+                                                     (prevBottom <= itemBox.y + landingTolerance) &&
+                                                     (playerBox.bottom >= itemBox.y - 6) &&
+                                                     (playerBox.bottom <= itemBox.y + landingTolerance);
+                                                     if (tile.gift && !tile.gift.collected && !tile.collected) {
+    const gBox = getGiftBox(tile, drawX, drawWidth, drawY);
+    if (checkRectOverlap(playerBox, gBox)) {
+        tile.gift.collected = true;
+        playGiftSound(tile.gift.key);
+        spawnParticles(gBox.x + gBox.w / 2, gBox.y + gBox.h / 2, '#38bdf8', 14);
+        spawnFloatingText(gBox.x + gBox.w / 2, gBox.y, 'تم الالتقاط!', '#38bdf8');
+    }
+}
+                                                     if (chaserBox && !tile.collected && checkRectOverlap(chaserBox, itemBox)) {
+    tile.collected = true; // تختفي العقبة
+    spawnParticles(itemBox.x + itemBox.w / 2, itemBox.y + itemBox.h / 2, '#f59e0b', 18);
+    spawnFloatingText(itemBox.x + itemBox.w / 2, itemBox.y, 'تحطيم!', '#fbbf24');
+}
+
+                            if (isAboveOrLanding) {
+                                // اللاعب كسر أو هبط على الصندوق/العقبة بنجاح
+                                const diff = playerBox.bottom - itemBox.y;
+                                playerPhysics.jumpOffset += diff;
+                                playerPhysics.vy = 0;
+                                playerPhysics.isGrounded = true;
+                                playerPhysics.jumpCount = 0;
+                                tile.landedOn = true;
+
+                                // تفعيل الهدية المخفية عند كسر الصندوق إذا لم تفتح بعد
+                                if (tile.gift && !tile.gift.revealed) {
+                                    tile.gift.revealed = true;
+                                    playGiftSound(tile.gift.key);
+
+                                    // معالجة تأثير الهدية بناءً على نوعها
+                                    if (tile.gift.key === 'm9raj') {
+                                        // المقراج تنقص الطاقة
+                                        gameState.hearts = Math.max(0, gameState.hearts - 0);
+                                        gameState.shakeTimer = 0.3;
+                                        spawnFloatingText(itemBox.x + itemBox.w / 2, itemBox.y - 30, '', '#ef4444');
+                                        adjustChaseDistance(70, 'ثِقَل المقراج! المطاردة تقترب ▲', '#ef4444');
+                                    }
+                                    else if (tile.gift.key === 'zaytoun') {
+                                        gameState.coins += 3;
+                                        spawnFloatingText(itemBox.x + itemBox.w / 2, itemBox.y - 30, '+3', '#facc15');
+
+                                    }
+                                    else if (tile.gift.key === 'iphon') {
+                                        gameState.coins += 20;
+                                        spawnFloatingText(itemBox.x + itemBox.w / 2, itemBox.y - 30, '+20', '#facc15');
+                                    }
+                                    else if (tile.gift.key === 'tmar') {
+                                        gameState.coins += 15;
+                                        spawnFloatingText(itemBox.x + itemBox.w / 2, itemBox.y - 30, '+15', '#facc15');
+                                    }
+                                    else if (tile.gift.key === 'wlma') {
+                                        gameState.coins += 60;
+                                        spawnFloatingText(itemBox.x + itemBox.w / 2, itemBox.y - 30, '+10', '#facc15');
+                                        adjustChaseDistance(-170, '');
+                                    }
+                                    else if (tile.gift.key === 't3am') {
+                                        gameState.coins += 25;
+                                        spawnFloatingText(itemBox.x + itemBox.w / 2, itemBox.y - 30,'+25', '#facc15');
+                                    }
+                                    else if (tile.gift.key === 'sawma3a') {
+                                        gameState.coins += 99;
+                                        spawnFloatingText(itemBox.x + itemBox.w / 2, itemBox.y - 30, '+99', '#facc15');
+                                        adjustChaseDistance(-270, '');
+                                    }
+                                    
+                                    else if (tile.gift.key === 'nba9') {
+                                        gameState.coins += 3;
+                                        spawnFloatingText(itemBox.x + itemBox.w / 2, itemBox.y - 30, '+3', '#facc15');
+                                    } else if (tile.gift.key === 'zayt') {
+                                        if (gameState.hearts < gameState.maxHearts) gameState.hearts++;
+                                        spawnFloatingText(itemBox.x + itemBox.w / 2, itemBox.y - 30, '', '#22c55e');
+                                    } else if (tile.gift.key === 'cih') {
+                                        gameState.coins += 30;
+                                        spawnFloatingText(itemBox.x + itemBox.w / 2, itemBox.y - 30, '+30', '#38bdf8');
+                                        adjustChaseDistance(-90, '');
+                                    }
+                                    updateGameStatsUI();
+                                    if (gameState.hearts <= 0) {
+                                        gameState.isGameOver = true;
+                                        document.getElementById('stat-status').innerText = 'انتهت اللعبة';
+                                        document.getElementById('stat-status').className = 'text-lg font-bold text-rose-500';
+                                    }
+                                }
+                            } 
+                            else if (checkRectOverlap(playerBox, itemBox) && !tile.hit && !tile.landedOn && playerPhysics.invulnerableTimer <= 0) {
+                                tile.hit = true;
+                                gameState.hearts = Math.max(0, gameState.hearts - 1);
+                                playerPhysics.invulnerableTimer = 1.6;
+                                gameState.shakeTimer = 0.35;
+                                gameState.shakeIntensity = 18;
+                                gameState.flashAlpha = 0.45;
+
+                                playerPhysics.vy = Math.max(playerPhysics.vy, 14);
+                                playerPhysics.isGrounded = false;
+                                // تقترب المطاردة بمقدار 95 بكسل عند الاصطدام
+                                adjustChaseDistance(95, 'المطاردة تقترب! ▲', '#f87171'); 
+                                spawnFloatingText(playerBox.x + playerBox.w / 2, playerBox.y, '-1 💔 اصطدام!', '#ef4444');
+                                spawnParticles(itemBox.x + itemBox.w / 2, itemBox.y + itemBox.h / 2, '#ef4444', 22);
+                                updateGameStatsUI();
+
+                                if (gameState.hearts <= 0) {
+                                    gameState.isGameOver = true;
+                                    document.getElementById('stat-status').innerText = 'انتهت اللعبة';
+                                    document.getElementById('stat-status').className = 'text-lg font-bold text-rose-500';
+                                }
+                            }
+                        }
+                    }
+
+                    const activeGap = tile.customGap !== undefined ? tile.customGap : layer.gap;
+                    drawX += drawWidth + activeGap;
+                }
+            });
+        }
+
+        function spawnParticles(x, y, color, count) {
+            for (let i = 0; i < count; i++) {
+                const angle = Math.random() * Math.PI * 2;
+                const speed = 2 + Math.random() * 6;
+                gameState.particles.push({
+                    x, y,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed - 2,
+                    size: 4 + Math.random() * 6,
+                    color,
+                    alpha: 1,
+                    life: 0.5 + Math.random() * 0.3
+                });
+            }
+        }
+
+        function spawnFloatingText(x, y, text, color) {
+            gameState.floatingTexts.push({
+                x, y, text, color,
+                alpha: 1,
+                life: 1.2
+            });
+        }
+
+        function updateAndDrawEffects(deltaTime) {
+            for (let i = gameState.particles.length - 1; i >= 0; i--) {
+                const p = gameState.particles[i];
+                p.x += p.vx * (deltaTime * 60);
+                p.y += p.vy * (deltaTime * 60);
+                p.vy += 0.25 * (deltaTime * 60);
+                p.life -= deltaTime;
+                p.alpha = Math.max(0, p.life * 1.5);
+
+                if (p.life <= 0) {
+                    gameState.particles.splice(i, 1);
+                    continue;
+                }
+
+                ctx.save();
+                ctx.globalAlpha = p.alpha;
+                ctx.fillStyle = p.color;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+
+            for (let i = gameState.floatingTexts.length - 1; i >= 0; i--) {
+                const ft = gameState.floatingTexts[i];
+                ft.y -= 70 * deltaTime;
+                ft.life -= deltaTime;
+                ft.alpha = Math.max(0, ft.life);
+
+                if (ft.life <= 0) {
+                    gameState.floatingTexts.splice(i, 1);
+                    continue;
+                }
+
+                ctx.save();
+                ctx.globalAlpha = ft.alpha;
+                ctx.font = 'bold 30px Cairo, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.strokeStyle = '#0f172a';
+                ctx.lineWidth = 5;
+                ctx.strokeText(ft.text, ft.x, ft.y);
+                ctx.fillStyle = ft.color;
+                ctx.fillText(ft.text, ft.x, ft.y);
+                ctx.restore();
+            }
+
+            if (gameState.flashAlpha > 0) {
+                ctx.save();
+                ctx.fillStyle = `rgba(239, 68, 68, ${gameState.flashAlpha})`;
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                ctx.restore();
+                gameState.flashAlpha = Math.max(0, gameState.flashAlpha - deltaTime * 1.4);
+            }
+        }
+
+function drawGameHUD() {
+            ctx.save();
+
+            // 1. رسم شاشة التحميل (Loading Screen) إذا كانت نشطة
+            if (gameState.isLoading) {
+                ctx.fillStyle = '#0f172a';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+                const barW = 680;
+                const barH = 44;
+                const barX = (canvas.width - barW) / 2;
+                const barY = canvas.height / 2 + 20;
+
+                // نص Loading باللون الذهبي
+                ctx.font = '900 54px Cairo, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillStyle = '#facc15';
+                ctx.strokeStyle = '#000000';
+                ctx.lineWidth = 8;
+                ctx.strokeText(`LOADING... ${Math.floor(gameState.loadingProgress)}%`, canvas.width / 2, barY - 40);
+                ctx.fillText(`LOADING... ${Math.floor(gameState.loadingProgress)}%`, canvas.width / 2, barY - 40);
+
+                // إطار شريط التحميل
+                ctx.fillStyle = '#1e293b';
+                ctx.strokeStyle = '#000000';
+                ctx.lineWidth = 5;
+                ctx.beginPath();
+                ctx.roundRect(barX, barY, barW, barH, 16);
+                ctx.fill();
+                ctx.stroke();
+
+                // تعبئة شريط التحميل المتدرجة
+                const fillW = Math.max(0, (barW - 10) * (gameState.loadingProgress / 100));
+                if (fillW > 0) {
+                    const grad = ctx.createLinearGradient(barX, barY, barX + barW, barY);
+                    grad.addColorStop(0, '#f59e0b');
+                    grad.addColorStop(1, '#fde047');
+                    ctx.fillStyle = grad;
+                    ctx.beginPath();
+                    ctx.roundRect(barX + 5, barY + 5, fillW, barH - 10, 12);
+                    ctx.fill();
+                }
+
+                ctx.restore();
+                return;
+            }
+
+            // حساب النتيجة (Score) تلقائياً أثناء اللعب + العملات
+            if (isPlaying && !gameState.isGameOver) {
+                gameState.score += 0.25 * masterSpeedMultiplier;
+            }
+            const totalScore = Math.floor(gameState.score) + (gameState.coins * 50);
+
+            // ==========================================
+            // 2. بطاقة اللاعب الرئيسي (أعلى اليسار)
+            // ==========================================
+            const pCardX = 40;
+            const pCardY = 25;
+            const avatarSize = 135;
+
+            // خلفية البطاقة الزرقاء الشفافة الممتدة خلف الصورة
+            ctx.fillStyle = 'rgba(28, 63, 110, 0.72)';
+            ctx.beginPath();
+            ctx.roundRect(pCardX + 100, pCardY + 12, 370, 112, 18);
+            ctx.fill();
+
+            // إطار صورة البورتريه (الأفاتار)
+            ctx.fillStyle = '#ffffff';
+            ctx.strokeStyle = '#000000';
+            ctx.lineWidth = 5;
+            ctx.beginPath();
+            ctx.roundRect(pCardX, pCardY, avatarSize, avatarSize, 18);
+            ctx.fill();
+            ctx.stroke();
+
+            // رسم صورة اللاعب داخل الإطار
+            ctx.save();
+            ctx.beginPath();
+            ctx.roundRect(pCardX + 3, pCardY + 3, avatarSize - 6, avatarSize - 6, 15);
+            ctx.clip();
+            const pLayer = layers.find(l => l.role === 'player');
+            const pImg = avatarPlayerImg || (pLayer && pLayer.images[0]);
+            if (pImg && pImg.complete && pImg.naturalWidth > 0) {
+                ctx.drawImage(pImg, pCardX, pCardY, avatarSize, avatarSize);
+            }
+            ctx.restore();
+
+            // اسم اللاعب: Issam Sirajeddine
+            ctx.font = '900 32px Cairo, sans-serif';
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'top';
+            ctx.lineWidth = 6;
+            ctx.strokeStyle = '#000000';
+            ctx.strokeText('Issam Sirajeddine', pCardX + avatarSize + 18, pCardY + 14);
+            ctx.fillStyle = '#ffffff';
+            ctx.fillText('Issam Sirajeddine', pCardX + avatarSize + 18, pCardY + 14);
+
+            // القلوب الحمراء الثلاثة بحدود سوداء
+            for (let i = 0; i < gameState.maxHearts; i++) {
+                const hx = pCardX + avatarSize + 42 + (i * 68);
+                const hy = pCardY + 84;
+                const active = i < gameState.hearts;
+                drawCartoonHeart(ctx, hx, hy, 25, active ? '#ef4444' : '#334155');
+            }
+
+            // ==========================================
+            // 3. النتيجة الذهبية في المنتصف (Score)
+            // ==========================================
+            ctx.font = '900 82px Cairo, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'top';
+            const scoreText = `Score : ${totalScore}`;
+            
+            // ظل أسود سميك للنص الذهبي
+            ctx.lineWidth = 10;
+            ctx.strokeStyle = '#000000';
+            ctx.strokeText(scoreText, canvas.width / 2, 26);
+
+            // تدرج ذهبي للنص
+            const scoreGrad = ctx.createLinearGradient(0, 26, 0, 90);
+            scoreGrad.addColorStop(0, '#fde047');
+            scoreGrad.addColorStop(0.5, '#facc15');
+            scoreGrad.addColorStop(1, '#eab308');
+            ctx.fillStyle = scoreGrad;
+            ctx.fillText(scoreText, canvas.width / 2, 26);
+
+            // ==========================================
+            // 4. زر الإيقاف المؤقت الأصفر (أقصى اليمين)
+            // ==========================================
+            const pauseSize = 95;
+            const pauseX = canvas.width - pauseSize - 35;
+            const pauseY = 28;
+
+            // حفظ إحداثيات الزر للنقر عليه بالماوس أو اللمس
+            window.pauseBtnRect = { x: pauseX, y: pauseY, w: pauseSize, h: pauseSize };
+
+            const pauseGrad = ctx.createLinearGradient(pauseX, pauseY, pauseX, pauseY + pauseSize);
+            pauseGrad.addColorStop(0, '#fde047');
+            pauseGrad.addColorStop(1, '#eab308');
+
+            ctx.fillStyle = pauseGrad;
+            ctx.strokeStyle = '#000000';
+            ctx.lineWidth = 5;
+            ctx.beginPath();
+            ctx.roundRect(pauseX, pauseY, pauseSize, pauseSize, 20);
+            ctx.fill();
+            ctx.stroke();
+
+            // لمعة بيضاء علوية داخل الزر
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
+            ctx.beginPath();
+            ctx.roundRect(pauseX + 8, pauseY + 6, pauseSize - 16, 18, 10);
+            ctx.fill();
+
+            // خطّي الإيقاف المؤقت ||
+            ctx.fillStyle = '#ffffff';
+            ctx.strokeStyle = '#000000';
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.roundRect(pauseX + 27, pauseY + 25, 14, 45, 4);
+            ctx.fill(); ctx.stroke();
+            ctx.beginPath();
+            ctx.roundRect(pauseX + 54, pauseY + 25, 14, 45, 4);
+            ctx.fill(); ctx.stroke();
+
+            // ==========================================
+            // 5. بطاقة الشخصية المطاردة (Mol Chfenja)
+            // ==========================================
+            const cCardW = 420;
+            const cCardX = pauseX - cCardW - 35;
+            const cCardY = 25;
+
+            // خلفية البطاقة الزرقاء الداكنة
+            ctx.fillStyle = 'rgba(28, 63, 110, 0.72)';
+            ctx.beginPath();
+            ctx.roundRect(cCardX + 100, cCardY + 12, 315, 112, 18);
+            ctx.fill();
+
+            // إطار صورة المطارِد
+            ctx.fillStyle = '#ffffff';
+            ctx.strokeStyle = '#000000';
+            ctx.lineWidth = 5;
+            ctx.beginPath();
+            ctx.roundRect(cCardX, cCardY, avatarSize, avatarSize, 18);
+            ctx.fill();
+            ctx.stroke();
+
+            // رسم صورة المطارِد داخل الإطار
+            ctx.save();
+            ctx.beginPath();
+            ctx.roundRect(cCardX + 3, cCardY + 3, avatarSize - 6, avatarSize - 6, 15);
+            ctx.clip();
+            const cLayer = layers.find(l => l.role === 'chase-player');
+            const cImg = avatarChaserImg || (cLayer && cLayer.images[0]);
+            if (cImg && cImg.complete && cImg.naturalWidth > 0) {
+                ctx.drawImage(cImg, cCardX, cCardY, avatarSize, avatarSize);
+            }
+            ctx.restore();
+
+            // اسم المطارِد: Mol Chfenja
+            ctx.font = '900 32px Cairo, sans-serif';
+            ctx.textAlign = 'left';
+            ctx.lineWidth = 6;
+            ctx.strokeStyle = '#000000';
+            ctx.strokeText('Mol Chfenja', cCardX + avatarSize + 16, cCardY + 14);
+            ctx.fillStyle = '#ffffff';
+            ctx.fillText('Mol Chfenja', cCardX + avatarSize + 16, cCardY + 14);
+
+            // شريط الطاقة / الخطر الأحمر (يمتلئ كلما اقترب المطارِد من اللاعب)
+            const barX = cCardX + avatarSize + 16;
+            const barY = cCardY + 66;
+            const barW = 245;
+            const barH = 38;
+
+            // خلفية الشريط الداكنة بحدود سوداء
+            ctx.fillStyle = '#334155';
+            ctx.strokeStyle = '#000000';
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.roundRect(barX, barY, barW, barH, 8);
+            ctx.fill();
+            ctx.stroke();
+
+            // حساب نسبة اقتراب المطارِد (من 0.25 إلى 1.0)
+            let dangerRatio = 0.75;
+            if (cLayer && pLayer) {
+                const maxDist = 500;
+                const currentDist = Math.max(0, pLayer.x - cLayer.x);
+                dangerRatio = Math.max(0.15, Math.min(1, 1 - (currentDist / maxDist) + 0.35));
+            }
+
+            ctx.fillStyle = '#ef4444';
+            ctx.beginPath();
+            ctx.roundRect(barX + 3, barY + 3, (barW - 6) * dangerRatio, barH - 6, 5);
+            ctx.fill();
+
+            // ==========================================
+            // 6. شاشة نهاية اللعبة (Game Over)
+            // ==========================================
+            if (gameState.isGameOver) {
+                ctx.fillStyle = 'rgba(2, 6, 23, 0.78)';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+                const cardW = 640;
+                const cardH = 360;
+                const cardX = (canvas.width - cardW) / 2;
+                const cardY = (canvas.height - cardH) / 2;
+
+                ctx.fillStyle = '#0f172a';
+                ctx.strokeStyle = '#facc15';
+                ctx.lineWidth = 5;
+                ctx.beginPath();
+                ctx.roundRect(cardX, cardY, cardW, cardH, 28);
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.textAlign = 'center';
+                ctx.fillStyle = '#fb7185';
+                ctx.font = '900 54px Cairo, sans-serif';
+                ctx.fillText('انتهت اللعبة!', canvas.width / 2, cardY + 55);
+
+                ctx.fillStyle = '#fde047';
+                ctx.font = '800 36px Cairo, sans-serif';
+                ctx.fillText(`النتيجة النهائية: ${totalScore}`, canvas.width / 2, cardY + 145);
+
+                ctx.fillStyle = '#94a3b8';
+                ctx.font = '600 24px Cairo, sans-serif';
+                ctx.fillText('اضغط Space أو انقر على الشاشة لإعادة اللعب', canvas.width / 2, cardY + 235);
+            }
+
+            ctx.restore();
+        }
+
+        // دالة رسم القلب الكرتوني بحدود سوداء ولمعة بيضاء مثل الصورة
+        function drawCartoonHeart(ctx, cx, cy, size, color) {
+            ctx.save();
+            ctx.translate(cx, cy - size * 0.35);
+            ctx.fillStyle = color;
+            ctx.strokeStyle = '#000000';
+            ctx.lineWidth = 4;
+
+            ctx.beginPath();
+            ctx.moveTo(0, size * 0.3);
+            ctx.bezierCurveTo(0, -size * 0.35, -size * 1.1, -size * 0.35, -size * 1.1, size * 0.3);
+            ctx.bezierCurveTo(-size * 1.1, size * 0.9, 0, size * 1.35, 0, size * 1.65);
+            ctx.bezierCurveTo(0, size * 1.35, size * 1.1, size * 0.9, size * 1.1, size * 0.3);
+            ctx.bezierCurveTo(size * 1.1, -size * 0.35, 0, -size * 0.35, 0, size * 0.3);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+
+            // لمعة بيضاء صغيرة على الجانب الأيسر للقلب
+            if (color === '#ef4444') {
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.5)';
+                ctx.beginPath();
+                ctx.ellipse(-size * 0.45, size * 0.25, size * 0.16, size * 0.28, -0.4, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            ctx.restore();
+        }
+        function drawHeartIcon(ctx, cx, cy, size, color) {
+            ctx.save();
+            ctx.translate(cx, cy - size * 0.35);
+            ctx.fillStyle = color;
+            ctx.beginPath();
+            ctx.moveTo(0, size * 0.3);
+            ctx.bezierCurveTo(0, -size * 0.3, -size, -size * 0.3, -size, size * 0.3);
+            ctx.bezierCurveTo(-size, size * 0.85, 0, size * 1.25, 0, size * 1.55);
+            ctx.bezierCurveTo(0, size * 1.25, size, size * 0.85, size, size * 0.3);
+            ctx.bezierCurveTo(size, -size * 0.3, 0, -size * 0.3, 0, size * 0.3);
+            ctx.fill();
+            ctx.restore();
+        }
+
+        function updateGameStatsUI() {
+            document.getElementById('stat-coins').innerText = gameState.coins;
+            document.getElementById('stat-hearts').innerText = gameState.hearts;
+        }
+let slidePlayerImage = null;
+        function handleFolderUpload(event) {
+            const files = Array.from(event.target.files).filter(f => f.type.startsWith('image/'));
+            if (!files.length) return;
+
+            const naturalSort = (a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' });
+            files.sort(naturalSort);
+
+            const buckets = {
+                sky: [], cloud: [], bhouse: [], house: [],
+                wall: [], ground: [], block: [], enr: [], player: [], chasePlayer: []
+            };
+
+            files.forEach(file => {
+                const baseName = file.name.replace(/\.[^/.]+$/, "").toLowerCase().trim();
+                
+                // التقاط الهدايا المخفية بالأسماء المطلوبة: m9raj, nba9, zayt, cih
+                if (['m9raj', 'nba9', 'zayt', 'cih','enr1','enr2','sawma3a','zaytoun','iphon','tmar','wlma','t3am'].includes(baseName)) {
+                    const reader = new FileReader();
+                    reader.onload = (e) => {
+                        const giftImg = new Image();
+                        giftImg.src = e.target.result;
+                        hiddenGiftImages[baseName] = giftImg;
+                    };
+                    reader.readAsDataURL(file);
+                    return;
+                }
+                if (baseName === 'avatar_p') {
+                    const reader = new FileReader();
+                    reader.onload = (e) => {
+                        const img = new Image();
+                        img.src = e.target.result;
+                        avatarPlayerImg = img;
+                    };
+                    reader.readAsDataURL(file);
+                    return;
+                }
+                if (baseName === 'avatar_cp') {
+                    const reader = new FileReader();
+                    reader.onload = (e) => {
+                        const img = new Image();
+                        img.src = e.target.result;
+                        avatarChaserImg = img;
+                    };
+                    reader.readAsDataURL(file);
+                    return;
+                }
+                if (baseName === 'down') {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+        const img = new Image();
+        img.src = e.target.result;
+        img.onload = () => computeImageOpaqueBounds(img);
+        slidePlayerImage = img;
+    };
+    reader.readAsDataURL(file);
+    return;
+}
+                if (baseName.startsWith('sky')) buckets.sky.push(file);
+                else if (baseName.startsWith('cloud')) buckets.cloud.push(file);
+                else if (baseName.startsWith('bhouse')) buckets.bhouse.push(file);
+                else if (baseName.startsWith('house')) buckets.house.push(file);
+                else if (baseName.startsWith('wall')) buckets.wall.push(file);
+                else if (baseName.startsWith('ground')) buckets.ground.push(file);
+                else if (baseName.startsWith('block')) buckets.block.push(file);
+                else if (baseName.startsWith('enr')) buckets.enr.push(file);
+                else if (/^p\d+$/.test(baseName)) buckets.player.push(file);
+                else if (/^cp\d+$/.test(baseName) || baseName.startsWith('chase')) buckets.chasePlayer.push(file);
+            });
+
+            const readFilesAsDataUrls = (fileList) => {
+                return Promise.all(fileList.map(file => new Promise((resolve) => {
+                    const reader = new FileReader();
+                    reader.onload = (e) => resolve({
+                        url: e.target.result,
+                        name: file.name.toLowerCase()
+                    });
+                    reader.readAsDataURL(file);
+                })));
+            };
+
+            Promise.all([
+                readFilesAsDataUrls(buckets.sky),
+                readFilesAsDataUrls(buckets.cloud),
+                readFilesAsDataUrls(buckets.bhouse),
+                readFilesAsDataUrls(buckets.house),
+                readFilesAsDataUrls(buckets.wall),
+                readFilesAsDataUrls(buckets.ground),
+                readFilesAsDataUrls(buckets.block),
+                readFilesAsDataUrls(buckets.enr),
+                readFilesAsDataUrls(buckets.player),
+                readFilesAsDataUrls(buckets.chasePlayer)
+            ]).then(([skyImgs, cloudImgs, bhouseImgs, houseImgs, wallImgs, groundImgs, blockImgs, enrImgs, playerImgs, chaseImgs]) => {
+                const newLayers = [];
+
+                if (skyImgs.length) {
+                    newLayers.push(new Layer({
+                        name: `السماء (${skyImgs.length})`, role: 'decor',
+                        mode: 'sequence', speed: 0, scale: 1.0, offsetY: 0, gap: 0, repeat: false,
+                        imageSources: skyImgs.map(i => i.url)
+                    }));
+                }
+                if (cloudImgs.length) {
+                    newLayers.push(new Layer({
+                        name: `السحب (${cloudImgs.length})`, role: 'decor',
+                        mode: 'sequence', speed: 0.5, scale: 1.0, offsetY: 0, gap: 120, randomize: cloudImgs.length > 1, repeat: true,
+                        imageSources: cloudImgs.map(i => i.url)
+                    }));
+                }
+                if (bhouseImgs.length) {
+                    newLayers.push(new Layer({
+                        name: `المنازل البعيدة (${bhouseImgs.length})`, role: 'decor',
+                        mode: 'sequence', speed: 2.0, scale: 1.0, offsetY: 0, gap: 0, randomize: bhouseImgs.length > 1, repeat: true,
+                        imageSources: bhouseImgs.map(i => i.url)
+                    }));
+                }
+                if (wallImgs.length) {
+                    newLayers.push(new Layer({
+                        name: `الجدار (${wallImgs.length})`, role: 'decor',
+                        mode: 'sequence', speed: 2.0, scale: 1.0, offsetY: 0, gap: 0, repeat: true,
+                        imageSources: wallImgs.map(i => i.url)
+                    }));
+                }
+                if (houseImgs.length) {
+                    newLayers.push(new Layer({
+                        name: `المنازل القريبة (${houseImgs.length})`, role: 'decor',
+                        mode: 'sequence', speed: 2.6, scale: 1.0, offsetY: 0, gap: 0, randomize: houseImgs.length > 1, repeat: true,
+                        imageSources: houseImgs.map(i => i.url)
+                    }));
+                }
+                if (groundImgs.length) {
+                    newLayers.push(new Layer({
+                        name: `الأرضية (${groundImgs.length})`, role: 'decor',
+                        mode: 'sequence', speed: 6.0, scale: 1.0, offsetY: 0, gap: 0, repeat: true,
+                        imageSources: groundImgs.map(i => i.url)
+                    }));
+                }
+                if (blockImgs.length) {
+                    newLayers.push(new Layer({
+                        name: `العقبات العشوائية (${blockImgs.length})`, role: 'obstacle',
+                        mode: 'sequence', speed: 6.0, scale: 1.0, offsetY: 0, gap: 400, randomize: blockImgs.length > 1, repeat: true,
+                        imageSources: blockImgs.map(i => i.url)
+                    }));
+                }
+                
+                if (chaseImgs.length) {
+                    newLayers.push(new Layer({
+                        name: `الشخصية المطاردة الثانية (${chaseImgs.length} فريم)`, role: 'chase-player',
+                        mode: 'animation', speed: 0, x: 150, scale: 1.0, offsetY: 0, fps: 12, repeat: false,
+                        imageSources: chaseImgs.map(i => i.url)
+                    }));
+                }
+                if (playerImgs.length) {
+                    newLayers.push(new Layer({
+                        name: `الشخصية الرئيسية (${playerImgs.length} فريم)`, role: 'player',
+                        mode: 'animation', speed: 0, x: 650, scale: 1.0, offsetY: 0, fps: 12, repeat: false,
+                        imageSources: playerImgs.map(i => i.url)
+                    }));
+                }
+
+                if (newLayers.length > 0) {
+                    layers = newLayers;
+                    resetScene();
+                    renderLayersUI();
+                    showImportToast(`تم استيراد الطبقات والهدايا المخفية بنجاح!`);
+                } else {
+                    showImportToast(`لم يتم العثور على صور مطابقة.`);
+                }
+
+                event.target.value = '';
+            });
+        }
+
+        function showImportToast(htmlMsg) {
+            const toast = document.getElementById('import-toast');
+            const msgEl = document.getElementById('import-toast-msg');
+            msgEl.innerHTML = htmlMsg;
+            toast.classList.remove('hidden');
+            clearTimeout(window.toastTimeout);
+            window.toastTimeout = setTimeout(() => {
+                toast.classList.add('hidden');
+            }, 5000);
+        }
+
+        function createPresetGraphic(type, variant = 0) {
+            const tempCanvas = document.createElement('canvas');
+            const tctx = tempCanvas.getContext('2d');
+
+            if (type === 'sky') {
+                tempCanvas.width = 1920; tempCanvas.height = 1080;
+                const grad = tctx.createLinearGradient(0, 0, 0, 1080);
+                grad.addColorStop(0, '#0f172a');
+                grad.addColorStop(0.5, '#1e1b4b');
+                grad.addColorStop(1, '#4c1d95');
+                tctx.fillStyle = grad;
+                tctx.fillRect(0, 0, 1920, 1080);
+
+                tctx.fillStyle = '#fef08a';
+                tctx.beginPath(); tctx.arc(1550, 200, 60, 0, Math.PI * 2); tctx.fill();
+
+                tctx.fillStyle = '#ffffff';
+                for (let i = 0; i < 90; i++) {
+                    tctx.fillRect((i * 197) % 1920, (i * 131) % 600, (i % 3) + 1.5, (i % 3) + 1.5);
+                }
+            } 
+            else if (type === 'far-houses') {
+                tempCanvas.width = 450; tempCanvas.height = 1080;
+                tctx.fillStyle = variant % 2 === 0 ? '#1e1b4b' : '#252159';
+                tctx.fillRect(20, 420, 410, 520);
+                tctx.fillStyle = '#fde047';
+                for (let y = 460; y < 880; y += 55) {
+                    for (let x = 60; x < 380; x += 65) {
+                        if ((x + y) % 3 !== 0) tctx.fillRect(x, y, 26, 30);
+                    }
+                }
+            } 
+            else if (type === 'near-houses') {
+                tempCanvas.width = 520; tempCanvas.height = 1080;
+                tctx.fillStyle = '#3730a3';
+                tctx.fillRect(25, 360, 470, 580);
+                tctx.fillStyle = '#be123c';
+                tctx.beginPath();
+                tctx.moveTo(10, 360); tctx.lineTo(260, 230); tctx.lineTo(510, 360);
+                tctx.fill();
+                tctx.fillStyle = '#fbbf24';
+                tctx.fillRect(85, 430, 95, 95);
+                tctx.fillRect(340, 430, 95, 95);
+            }
+            else if (type === 'wall') {
+                tempCanvas.width = 1920; tempCanvas.height = 1080;
+                const wallTop = 760, wallHeight = 200;
+                tctx.fillStyle = '#475569';
+                tctx.fillRect(0, wallTop, 1920, wallHeight);
+                tctx.strokeStyle = '#334155';
+                tctx.lineWidth = 4;
+                const brickH = 33.3, brickW = 80;
+                for (let y = wallTop; y < wallTop + wallHeight; y += brickH) {
+                    tctx.beginPath(); tctx.moveTo(0, y); tctx.lineTo(1920, y); tctx.stroke();
+                    const offset = Math.round((y - wallTop) / brickH) % 2 === 0 ? 0 : brickW / 2;
+                    for (let x = offset; x < 1920; x += brickW) {
+                        tctx.beginPath(); tctx.moveTo(x, y); tctx.lineTo(x, y + brickH); tctx.stroke();
+                    }
+                }
+            }
+            else if (type === 'ground') {
+                tempCanvas.width = 1920; tempCanvas.height = 1080;
+                const groundTop = 940;
+                tctx.fillStyle = '#15803d';
+                tctx.fillRect(0, groundTop, 1920, 25);
+                tctx.fillStyle = '#166534';
+                tctx.fillRect(0, groundTop + 25, 1920, 115);
+            }
+            else if (type === 'block') {
+                tempCanvas.width = 180; tempCanvas.height = 1080;
+                const boxW = 145;
+                const boxH = 105;
+                const boxY = 940 - boxH;
+                tctx.fillStyle = '#b45309';
+                tctx.strokeStyle = '#78350f';
+                tctx.lineWidth = 6;
+                tctx.beginPath();
+                tctx.roundRect(18, boxY, boxW, boxH, 12);
+                tctx.fill();
+                tctx.stroke();
+
+                tctx.beginPath();
+                tctx.moveTo(26, boxY + 8); tctx.lineTo(18 + boxW - 8, boxY + boxH - 8);
+                tctx.moveTo(18 + boxW - 8, boxY + 8); tctx.lineTo(26, boxY + boxH - 8);
+                tctx.stroke();
+            }
+            else if (type === 'coin') {
+                tempCanvas.width = 110; tempCanvas.height = 1080;
+                const cy = 740;
+                tctx.fillStyle = '#facc15';
+                tctx.strokeStyle = '#ca8a04';
+                tctx.lineWidth = 6;
+                tctx.beginPath();
+                tctx.arc(55, cy, 32, 0, Math.PI * 2);
+                tctx.fill();
+                tctx.stroke();
+                tctx.fillStyle = '#fef08a';
+                tctx.font = 'bold 30px sans-serif';
+                tctx.textAlign = 'center';
+                tctx.textBaseline = 'middle';
+                tctx.fillText('$', 55, cy + 2);
+            }
+            else if (type === 'heart') {
+                tempCanvas.width = 110; tempCanvas.height = 1080;
+                drawHeartIcon(tctx, 55, 725, 28, '#f43f5e');
+            }
+            else if (type === 'character' || type === 'chase-character') {
+                tempCanvas.width = 240; tempCanvas.height = 1080;
+                const legAngle = [0.6, -0.6, -0.4, 0.4][variant % 4];
+                const armAngle = [-0.6, 0.6, 0.4, -0.4][variant % 4];
+                const bounceY = [0, -10, -4, -12][variant % 4];
+
+                tctx.save();
+                tctx.translate(120, 848 + bounceY);
+
+                const clothesColor = type === 'chase-character' ? '#059669' : '#e11d48';
+
+                tctx.strokeStyle = clothesColor; tctx.lineWidth = 14; tctx.lineCap = 'round';
+                tctx.beginPath(); tctx.moveTo(0, -20); tctx.lineTo(-Math.sin(armAngle) * 40, 25); tctx.stroke();
+
+                tctx.strokeStyle = '#1e3a8a'; tctx.lineWidth = 18;
+                tctx.beginPath(); tctx.moveTo(0, 25); tctx.lineTo(-Math.sin(legAngle) * 48, 85); tctx.stroke();
+
+                tctx.strokeStyle = '#2563eb'; tctx.lineWidth = 18;
+                tctx.beginPath(); tctx.moveTo(0, 25); tctx.lineTo(Math.sin(legAngle) * 48, 85); tctx.stroke();
+
+                tctx.fillStyle = clothesColor;
+                tctx.beginPath(); tctx.roundRect(-22, -45, 44, 68, 10); tctx.fill();
+
+                tctx.fillStyle = '#ffedd5';
+                tctx.beginPath(); tctx.arc(0, -72, 26, 0, Math.PI * 2); tctx.fill();
+
+                tctx.fillStyle = '#0f172a';
+                tctx.beginPath(); tctx.arc(0, -76, 27, Math.PI, Math.PI * 2); tctx.fill();
+
+                tctx.fillStyle = '#facc15';
+                tctx.fillRect(-18, -76, 24, 10);
+
+                tctx.strokeStyle = clothesColor; tctx.lineWidth = 14;
+                tctx.beginPath(); tctx.moveTo(0, -20); tctx.lineTo(Math.sin(armAngle) * 40, 25); tctx.stroke();
+
+                tctx.restore();
+            }
+
+            return tempCanvas.toDataURL();
+        }
+
+        function loadDemoPresets() {
+            layers = [
+                new Layer({
+                    name: 'طبقة السماء (نموذج)', role: 'decor',
+                    mode: 'sequence', speed: 0.2, repeat: true, scale: 1.0, offsetY: 0,
+                    imageSources: [createPresetGraphic('sky')]
+                }),
+                new Layer({
+                    name: 'المنازل البعيدة (نموذج)', role: 'decor',
+                    mode: 'sequence', speed: 0.8, repeat: true, offsetY: 0, scale: 1.0, gap: 20,
+                    imageSources: [createPresetGraphic('far-houses', 0), createPresetGraphic('far-houses', 1)]
+                }),
+                new Layer({
+                    name: 'المنازل الأمامية (نموذج)', role: 'decor',
+                    mode: 'sequence', speed: 2.2, repeat: true, offsetY: 0, scale: 1.0, gap: 35,
+                    imageSources: [createPresetGraphic('near-houses', 0), createPresetGraphic('near-houses', 1)]
+                }),
+                new Layer({
+                    name: 'طبقة الجدار (نموذج)', role: 'decor',
+                    mode: 'sequence', speed: 4.5, repeat: true, scale: 1.0, offsetY: 0,
+                    imageSources: [createPresetGraphic('wall')]
+                }),
+                new Layer({
+                    name: 'طبقة الأرضية (نموذج)', role: 'decor',
+                    mode: 'sequence', speed: 6.5, repeat: true, scale: 1.0, offsetY: 0,
+                    imageSources: [createPresetGraphic('ground')]
+                }),
+                new Layer({
+                    name: 'العقبات العشوائية (نموذج)', role: 'obstacle',
+                    mode: 'sequence', speed: 6.5, repeat: true, scale: 1.0, offsetY: 0, gap: 500,
+                    imageSources: [createPresetGraphic('block')]
+                }),
+                new Layer({
+                    name: 'العملات والقلوب (نموذج)', role: 'collectible',
+                    mode: 'sequence', speed: 6.5, repeat: true, scale: 1.0, offsetY: 0, gap: 380, randomize: true,
+                    imageSources: [createPresetGraphic('coin'), createPresetGraphic('heart')],
+                    imageTypes: ['coin', 'heart']
+                }),
+                new Layer({
+                    name: 'الشخصية المطاردة الثانية (نموذج)', role: 'chase-player',
+                    mode: 'animation', speed: 0, x: 150, repeat: false, offsetY: 0, scale: 1.0, fps: 10,
+                    imageSources: [
+                        createPresetGraphic('chase-character', 0),
+                        createPresetGraphic('chase-character', 1),
+                        createPresetGraphic('chase-character', 2),
+                        createPresetGraphic('chase-character', 3)
+                    ]
+                }),
+                new Layer({
+                    name: 'الشخصية الرئيسية (نموذج)', role: 'player',
+                    mode: 'animation', speed: 0, x: 650, repeat: false, offsetY: 0, scale: 1.0, fps: 10,
+                    imageSources: [
+                        createPresetGraphic('character', 0),
+                        createPresetGraphic('character', 1),
+                        createPresetGraphic('character', 2),
+                        createPresetGraphic('character', 3)
+                    ]
+                })
+            ];
+
+            renderLayersUI();
+        }
+
+        function renderLayersUI() {
+            const container = document.getElementById('layers-list');
+            container.innerHTML = '';
+
+            layers.forEach((layer, index) => {
+                const isSeq = layer.mode === 'sequence';
+                const item = document.createElement('div');
+                item.className = `bg-gray-800 border ${layer.visible ? 'border-gray-700' : 'border-red-900/40 opacity-60'} rounded-xl p-3 flex flex-col gap-3 transition-all`;
+
+                item.innerHTML = `
+                    <div class="flex items-center justify-between gap-2 border-b border-gray-700/60 pb-2">
+                        <div class="flex items-center gap-2 flex-1 min-w-0">
+                            <button onclick="toggleVisibility(${index})" class="text-gray-400 hover:text-white px-1" title="إظهار / إخفاء">
+                                <i class="fa-solid ${layer.visible ? 'fa-eye text-indigo-400' : 'fa-eye-slash text-gray-500'}"></i>
+                            </button>
+                            <input type="text" value="${escapeHtml(layer.name)}" onchange="updateLayerName(${index}, this.value)" 
+                                   class="bg-transparent font-bold text-sm text-gray-100 focus:bg-gray-900 focus:outline-none px-2 py-0.5 rounded w-full border border-transparent focus:border-gray-600 truncate">
+                        </div>
+
+                        <div class="flex items-center gap-1">
+                            <select onchange="updateLayerProp(${index}, 'role', this.value)" class="bg-gray-900 text-[11px] text-amber-300 border border-gray-700 rounded px-1.5 py-1 focus:outline-none">
+                                <option value="decor" ${layer.role === 'decor' ? 'selected' : ''}>خلفية/ديكور</option>
+                                <option value="player" ${layer.role === 'player' ? 'selected' : ''}>اللاعب الأساسي</option>
+                                <option value="chase-player" ${layer.role === 'chase-player' ? 'selected' : ''}>الشخصية الثانية</option>
+                                <option value="obstacle" ${layer.role === 'obstacle' ? 'selected' : ''}>عائق (عشوائي)</option>
+                                <option value="collectible" ${layer.role === 'collectible' ? 'selected' : ''}>عملة/قلب</option>
+                            </select>
+                            <button onclick="moveLayerUp(${index})" ${index === 0 ? 'disabled class="opacity-30 text-gray-500 cursor-not-allowed px-1.5 py-1"' : 'class="text-gray-300 hover:text-indigo-400 p-1.5"'} title="تحريك للخلف">
+                                <i class="fa-solid fa-arrow-up"></i>
+                            </button>
+                            <button onclick="moveLayerDown(${index})" ${index === layers.length - 1 ? 'disabled class="opacity-30 text-gray-500 cursor-not-allowed px-1.5 py-1"' : 'class="text-gray-300 hover:text-indigo-400 p-1.5"'} title="تحريك للأمام">
+                                <i class="fa-solid fa-arrow-down"></i>
+                            </button>
+                            <button onclick="deleteLayer(${index})" class="text-rose-400 hover:text-rose-300 p-1.5 mr-1" title="حذف الطبقة">
+                                <i class="fa-solid fa-trash-can"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center justify-between bg-gray-900/70 p-1.5 rounded-lg border border-gray-700/60 text-xs">
+                        <span class="text-gray-400 px-1">طريقة العرض:</span>
+                        <div class="flex gap-1">
+                            <button onclick="setLayerMode(${index}, 'sequence')" class="px-2.5 py-1 rounded-md font-semibold transition ${isSeq ? 'bg-amber-600 text-white' : 'text-gray-400 hover:bg-gray-800'}">
+                                <i class="fa-solid fa-panorama ml-1"></i>تسلسل متتابع
+                            </button>
+                            <button onclick="setLayerMode(${index}, 'animation')" class="px-2.5 py-1 rounded-md font-semibold transition ${!isSeq ? 'bg-emerald-600 text-white' : 'text-gray-400 hover:bg-gray-800'}">
+                                <i class="fa-solid fa-film ml-1"></i>أنيميشن إطارات
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-2 overflow-x-auto py-1">
+                        <div class="flex items-center gap-1.5">
+                            ${layer.images.map((img, imgIdx) => `
+                                <div class="relative group w-12 h-12 bg-gray-900 rounded-lg border border-gray-700 flex-shrink-0 overflow-hidden flex items-center justify-center">
+                                    <img src="${img.src}" class="max-w-full max-h-full object-contain">
+                                    <span class="absolute bottom-0 right-0 bg-gray-950/80 text-[9px] text-gray-300 px-1 font-mono">${imgIdx + 1}</span>
+                                    <button onclick="removeImageFromLayer(${index}, ${imgIdx})" class="absolute top-0 left-0 bg-red-600/90 text-white text-[10px] w-4 h-4 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">×</button>
+                                </div>
+                            `).join('')}
+                        </div>
+
+                        <label class="w-12 h-12 bg-gray-900/80 hover:bg-gray-700/80 border border-dashed border-gray-600 rounded-lg flex flex-col items-center justify-center cursor-pointer transition-colors flex-shrink-0 text-indigo-400 hover:text-indigo-300" title="إضافة صور">
+                            <i class="fa-solid fa-cloud-arrow-up text-sm"></i>
+                            <span class="text-[9px] text-gray-400 mt-0.5">+ صور</span>
+                            <input type="file" accept="image/*" multiple onchange="handleFileUpload(event, ${index})" class="hidden">
+                        </label>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2 pt-1 text-xs">
+                        <div class="flex items-center justify-between bg-gray-900/80 px-2 py-1.5 rounded-lg border border-gray-700">
+                            <span class="text-gray-400 text-[11px]">السرعة:</span>
+                            <div class="flex items-center gap-1">
+                                <button type="button" onclick="updateLayerProp(${index}, 'speed', Math.max(0, +(layers[${index}].speed - 0.1).toFixed(2)))" 
+                                        class="w-5 h-6 bg-gray-800 hover:bg-indigo-600 text-white rounded flex items-center justify-center font-bold transition">-</button>
+                                <input type="number" step="0.1" min="0" value="${layers[index].speed}" 
+                                       onchange="updateLayerProp(${index}, 'speed', Math.max(0, parseFloat(this.value) || 0))"
+                                       class="w-14 bg-gray-950 text-center font-mono text-indigo-400 text-xs py-1 rounded border border-gray-700 focus:outline-none">
+                                <button type="button" onclick="updateLayerProp(${index}, 'speed', +(layers[${index}].speed + 0.1).toFixed(2))" 
+                                        class="w-5 h-6 bg-gray-800 hover:bg-indigo-600 text-white rounded flex items-center justify-center font-bold transition">+</button>
+                            </div>
+                        </div>
+
+                        ${isSeq ? `
+                        <div class="flex items-center justify-between bg-gray-900/80 px-2 py-1.5 rounded-lg border border-gray-700">
+                            <span class="text-gray-400 text-[11px]">المسافة الأساسية:</span>
+                            <div class="flex items-center gap-1">
+                                <button type="button" onclick="updateLayerProp(${index}, 'gap', layers[${index}].gap - 10)" 
+                                        class="w-5 h-6 bg-gray-800 hover:bg-amber-600 text-white rounded flex items-center justify-center font-bold transition">-</button>
+                                <input type="number" step="1" value="${layers[index].gap}" 
+                                       onchange="updateLayerProp(${index}, 'gap', parseInt(this.value) || 0)"
+                                       class="w-14 bg-gray-950 text-center font-mono text-amber-400 text-xs py-1 rounded border border-gray-700 focus:outline-none">
+                                <button type="button" onclick="updateLayerProp(${index}, 'gap', layers[${index}].gap + 10)" 
+                                        class="w-5 h-6 bg-gray-800 hover:bg-amber-600 text-white rounded flex items-center justify-center font-bold transition">+</button>
+                            </div>
+                        </div>
+                        ` : `
+                        <div class="flex items-center justify-between bg-gray-900/80 px-2 py-1.5 rounded-lg border border-gray-700">
+                            <span class="text-gray-400 text-[11px]">إطارات (FPS):</span>
+                            <div class="flex items-center gap-1">
+                                <button type="button" onclick="updateLayerProp(${index}, 'fps', Math.max(1, layers[${index}].fps - 1))" 
+                                        class="w-5 h-6 bg-gray-800 hover:bg-emerald-600 text-white rounded flex items-center justify-center font-bold transition">-</button>
+                                <input type="number" step="1" min="1" max="60" value="${layers[index].fps}" 
+                                       onchange="updateLayerProp(${index}, 'fps', Math.max(1, parseInt(this.value) || 1))"
+                                       class="w-14 bg-gray-950 text-center font-mono text-emerald-400 text-xs py-1 rounded border border-gray-700 focus:outline-none">
+                                <button type="button" onclick="updateLayerProp(${index}, 'fps', layers[${index}].fps + 1)" 
+                                        class="w-5 h-6 bg-gray-800 hover:bg-emerald-600 text-white rounded flex items-center justify-center font-bold transition">+</button>
+                            </div>
+                        </div>
+                        `}
+
+                        <div class="flex items-center justify-between bg-gray-900/80 px-2 py-1.5 rounded-lg border border-gray-700">
+                            <span class="text-gray-400 text-[11px]">الحجم:</span>
+                            <div class="flex items-center gap-1">
+                                <button type="button" onclick="updateLayerProp(${index}, 'scale', Math.max(0.01, +(layers[${index}].scale - 0.01).toFixed(3)))" 
+                                        class="w-5 h-6 bg-gray-800 hover:bg-purple-600 text-white rounded flex items-center justify-center font-bold transition">-</button>
+                                <input type="number" step="0.01" min="0.01" value="${layers[index].scale}" 
+                                       onchange="updateLayerProp(${index}, 'scale', Math.max(0.01, parseFloat(this.value) || 0.1))"
+                                       class="w-14 bg-gray-950 text-center font-mono text-purple-400 text-xs py-1 rounded border border-gray-700 focus:outline-none">
+                                <button type="button" onclick="updateLayerProp(${index}, 'scale', +(layers[${index}].scale + 0.01).toFixed(3))" 
+                                        class="w-5 h-6 bg-gray-800 hover:bg-purple-600 text-white rounded flex items-center justify-center font-bold transition">+</button>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center justify-between bg-gray-900/80 px-2 py-1.5 rounded-lg border border-gray-700">
+                            <span class="text-gray-400 text-[11px]">الارتفاع (px):</span>
+                            <div class="flex items-center gap-1">
+                                <button type="button" onclick="updateLayerProp(${index}, 'offsetY', layers[${index}].offsetY - 5)" 
+                                        class="w-5 h-6 bg-gray-800 hover:bg-indigo-600 text-white rounded flex items-center justify-center font-bold transition">-</button>
+                                <input type="number" step="1" value="${Math.round(layers[index].offsetY)}" 
+                                       onchange="updateLayerProp(${index}, 'offsetY', parseInt(this.value) || 0)"
+                                       class="w-14 bg-gray-950 text-center font-mono text-indigo-300 text-xs py-1 rounded border border-gray-700 focus:outline-none">
+                                <button type="button" onclick="updateLayerProp(${index}, 'offsetY', layers[${index}].offsetY + 5)" 
+                                        class="w-5 h-6 bg-gray-800 hover:bg-indigo-600 text-white rounded flex items-center justify-center font-bold transition">+</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center justify-between text-xs pt-1 border-t border-gray-700/40 text-gray-300">
+                        <label class="flex items-center gap-1.5 cursor-pointer">
+                            <input type="checkbox" ${layer.repeat ? 'checked' : ''} onchange="updateLayerProp(${index}, 'repeat', this.checked)" class="accent-indigo-500 rounded">
+                            <span>تكرار مستمر</span>
+                        </label>
+
+                        <div class="flex items-center gap-1">
+                            <span class="text-[11px] text-gray-400">موضع X:</span>
+                            <input type="number" step="10" value="${Math.round(layer.x)}" 
+                                   onchange="updateLayerProp(${index}, 'x', parseInt(this.value) || 0)"
+                                   class="w-16 bg-gray-950 text-center font-mono text-emerald-400 text-xs py-0.5 rounded border border-gray-700">
+                        </div>
+
+                        ${isSeq && layer.images.length > 1 ? `
+                        <label class="flex items-center gap-1.5 cursor-pointer text-amber-300">
+                            <input type="checkbox" ${layer.randomize ? 'checked' : ''} onchange="updateLayerProp(${index}, 'randomize', this.checked)" class="accent-amber-500 rounded">
+                            <span>ترتيب عشوائي</span>
+                        </label>
+                        ` : ''}
+                    </div>
+                `;
+
+                container.appendChild(item);
+            });
+        }
+
+        function setLayerMode(index, mode) {
+            layers[index].mode = mode;
+            renderLayersUI();
+        }
+
+        function updateLayerProp(index, key, value) {
+            layers[index][key] = value;
+            if (layers[index].mode === 'sequence' && (key === 'scale' || key === 'gap' || key === 'randomize')) {
+                layers[index].rebuildStrip();
+            }
+            renderLayersUI();
+        }
+
+        function updateLayerName(index, name) { layers[index].name = name; }
+        function toggleVisibility(index) { layers[index].visible = !layers[index].visible; renderLayersUI(); }
+
+        function moveLayerUp(index) {
+            if (index > 0) {
+                [layers[index], layers[index - 1]] = [layers[index - 1], layers[index]];
+                renderLayersUI();
+            }
+        }
+
+        function moveLayerDown(index) {
+            if (index < layers.length - 1) {
+                [layers[index], layers[index + 1]] = [layers[index + 1], layers[index]];
+                renderLayersUI();
+            }
+        }
+
+        function deleteLayer(index) { layers.splice(index, 1); renderLayersUI(); }
+
+        function addNewLayer() {
+            const newLayer = new Layer({
+                name: `طبقة جديدة ${layers.length + 1}`,
+                role: 'decor',
+                mode: 'sequence',
+                speed: 2,
+                scale: 1.0,
+                offsetY: 0,
+                repeat: true,
+                x: 150
+            });
+            layers.push(newLayer);
+            renderLayersUI();
+        }
+
+        function handleFileUpload(event, layerIndex) {
+            const files = Array.from(event.target.files);
+            if (!files.length) return;
+
+            files.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' }));
+
+            let loaded = 0;
+            files.forEach(file => {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    const dataUrl = e.target.result;
+                    const tempImg = new Image();
+                    tempImg.onload = () => {
+                        if (tempImg.naturalHeight === 1080) {
+                            layers[layerIndex].scale = 1.0;
+                            layers[layerIndex].offsetY = 0;
+                        }
+                        layers[layerIndex].imageSources.push(dataUrl);
+                       
+                        loaded++;
+                        if (loaded === files.length) {
+                            layers[layerIndex].loadImages();
+                            renderLayersUI();
+                        }
+                    };
+                    tempImg.src = dataUrl;
+                };
+                reader.readAsDataURL(file);
+            });
+        }
+
+        function removeImageFromLayer(layerIndex, imgIndex) {
+            layers[layerIndex].imageSources.splice(imgIndex, 1);
+            layers[layerIndex].imageTypes.splice(imgIndex, 1);
+            layers[layerIndex].loadImages();
+            if (layers[layerIndex].currentFrame >= layers[layerIndex].images.length) {
+                layers[layerIndex].currentFrame = 0;
+            }
+            renderLayersUI();
+        }
+
+        function togglePlay() {
+            isPlaying = !isPlaying;
+            const btnText = document.getElementById('text-play-pause');
+            const icon = document.getElementById('icon-play-pause');
+            const statusStat = document.getElementById('stat-status');
+
+            if (isPlaying) {
+                btnText.innerText = 'إيقاف مؤقت';
+                icon.className = 'fa-solid fa-pause';
+                statusStat.innerText = 'يعمل';
+                statusStat.className = 'text-lg font-bold text-emerald-400';
+            } else {
+                btnText.innerText = 'تشغيل';
+                icon.className = 'fa-solid fa-play';
+                statusStat.innerText = 'متوقف';
+                statusStat.className = 'text-lg font-bold text-amber-400';
+            }
+        }
+
+        function resetScene() {
+            gameState.coins = 0;
+            gameState.hearts = 3;
+            gameState.isGameOver = false;
+            gameState.shakeTimer = 0;
+            gameState.flashAlpha = 0;
+            gameState.particles = [];
+            gameState.floatingTexts = [];
+
+            playerPhysics.vy = 0;
+            playerPhysics.jumpOffset = 0;
+            playerPhysics.prevJumpOffset = 0;
+            playerPhysics.isGrounded = true;
+            playerPhysics.jumpCount = 0;
+            playerPhysics.invulnerableTimer = 0;
+
+            document.getElementById('stat-status').innerText = 'يعمل';
+            document.getElementById('stat-status').className = 'text-lg font-bold text-emerald-400';
+            updateGameStatsUI();
+            chaseState.targetX = chaseState.baseX;
+            chaseState.caughtTriggered = false;
+            layers.forEach(layer => {
+                if (layer.role === 'player') {
+                    layer.x = 650;
+                } else if (layer.role === 'chase-player') {
+                    layer.x = 150;
+                } else if (layer.role === 'obstacle' || layer.role === 'collectible') {
+                    layer.x = canvas.width * 0.65;
+                } else {
+                    layer.x = (layer.mode === 'sequence' || layer.repeat) ? 0 : 150;
+                }
+                layer.currentFrame = 0;
+                layer.frameTimer = 0;
+                if (layer.mode === 'sequence') layer.rebuildStrip();
+            });
+        }
+
+        function updateMasterSpeed(val) {
+            masterSpeedMultiplier = parseFloat(val);
+            document.getElementById('val-master-speed').innerText = masterSpeedMultiplier.toFixed(1) + 'x';
+        }
+
+        function changeResolution(res) {
+            const [w, h] = res.split('x').map(Number);
+            canvas.width = w;
+            canvas.height = h;
+            layers.forEach(l => {
+                if (l.mode === 'sequence') l.rebuildStrip();
+            });
+        }
+
+        function toggleFullScreen() {
+            if (!document.fullscreenElement) {
+                canvas.requestFullscreen().catch(err => alert(`خطأ: ${err.message}`));
+            } else {
+                document.exitFullscreen();
+            }
+        }
+
+        function escapeHtml(str) {
+            return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+        }
+
+        function gameLoop(timestamp) {
+            const deltaTime = Math.min(0.05, (timestamp - lastTime) / 1000);
+            lastTime = timestamp;
+
+            frameCount++;
+            if (timestamp - lastFpsUpdate >= 1000) {
+                fpsCounter = Math.round((frameCount * 1000) / (timestamp - lastFpsUpdate));
+                document.getElementById('stat-fps').innerText = fpsCounter;
+                frameCount = 0;
+                lastFpsUpdate = timestamp;
+            }
+
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            ctx.save();
+            if (gameState.shakeTimer > 0) {
+                gameState.shakeTimer = Math.max(0, gameState.shakeTimer - deltaTime);
+                const dx = (Math.random() - 0.5) * gameState.shakeIntensity * 2;
+                const dy = (Math.random() - 0.5) * gameState.shakeIntensity * 2;
+                ctx.translate(dx, dy);
+            }
+
+            updatePlayerPhysics(deltaTime);
+            updateChaseAI(deltaTime);
+            layers.forEach(layer => {
+                layer.update(deltaTime);
+                layer.draw(ctx);
+            });
+
+            checkCollisions();
+            updateAndDrawEffects(deltaTime);
+            ctx.restore();
+
+            drawGameHUD();
+
+            requestAnimationFrame(gameLoop);
+        }
+        function triggerPlayerSlide() {
+    if (gameState.isGameOver || !isPlaying) return;
+
+    const playerLayer = layers.find(l => l.role === 'player');
+    if (playerLayer && playerPhysics.isGrounded) {
+         playerLayer.isSliding = true;
+         playerLayer.slideTimer = 1.2; // مدة التزحلق بالثواني
+         
+         // تشغيل صوت عند التزحلق إذا أردت (يمكنك إضافة soundID هنا)
+         // playSound('slide'); 
+    }
+}
+function handleCanvasPointerDown(e) {
+            if (gameState.isLoading) return;
+
+            // تحويل إحداثيات النقر إلى إحداثيات الـ Canvas الداخلية (1920x1080)
+            const rect = canvas.getBoundingClientRect();
+            const scaleX = canvas.width / rect.width;
+            const scaleY = canvas.height / rect.height;
+            const clickX = (e.clientX - rect.left) * scaleX;
+            const clickY = (e.clientY - rect.top) * scaleY;
+
+            // التحقق إذا تم النقر على زر الإيقاف المؤقت الأصفر
+            if (window.pauseBtnRect) {
+                const b = window.pauseBtnRect;
+                if (clickX >= b.x && clickX <= b.x + b.w && clickY >= b.y && clickY <= b.y + b.h) {
+                    togglePlay();
+                    return;
+                }
+            }
+
+            triggerPlayerJump();
+        }
+    </script>
+</body>
+</html>

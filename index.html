@@ -1,4 +1,4 @@
- <!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
     <meta charset="UTF-8">
@@ -10,8 +10,8 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;800;900&display=swap" rel="stylesheet">
     <style>
-        * { 
-            font-family: 'Cairo', sans-serif; 
+        * {
+            font-family: 'Cairo', sans-serif;
             -webkit-tap-highlight-color: transparent;
             box-sizing: border-box;
         }
@@ -25,15 +25,14 @@
         }
         .transparent-bg {
             background-color: #111827;
-            background-image: linear-gradient(45deg, #1f2937 25%, transparent 25%), 
-                              linear-gradient(-45deg, #1f2937 25%, transparent 25%), 
-                              linear-gradient(45deg, transparent 75%, #1f2937 75%), 
+            background-image: linear-gradient(45deg, #1f2937 25%, transparent 25%),
+                              linear-gradient(-45deg, #1f2937 25%, transparent 25%),
+                              linear-gradient(45deg, transparent 75%, #1f2937 75%),
                               linear-gradient(-45deg, transparent 75%, #1f2937 75%);
             background-size: 20px 20px;
             background-position: 0 0, 0 10px, 10px -10px, -10px 0px;
         }
 
-        /* حاوية اللعبة التي تضمن العمل بالوضع الأفقي دائماً */
         #game-stage {
             position: fixed;
             top: 0;
@@ -44,7 +43,6 @@
             transform-origin: center center;
         }
 
-        /* تدوير إجباري 90 درجة إذا كان الهاتف في الوضع العمودي */
         @media screen and (orientation: portrait) {
             #game-stage {
                 width: 100vh;
@@ -63,13 +61,11 @@
         <div id="import-toast-msg" class="text-xs leading-relaxed"></div>
     </div>
 
-    <!-- حاوية اللعبة الأفقية الكاملة -->
     <main id="game-stage" class="transparent-bg flex items-center justify-center">
         <canvas id="parallaxCanvas" onpointerdown="handleCanvasPointerDown(event)" class="w-full h-full object-fill cursor-pointer select-none touch-none"></canvas>
 
-        <!-- أزرار التحكم السفلية (أسفل / أعلى) -->
-        <div class="absolute bottom-5 inset-x-6 sm:inset-x-10 z-40 flex items-center justify-between pointer-events-none" dir="ltr">
-            <!-- زر الأسفل (التزحلق) -->
+        <!-- أزرار التحكم السفلية (تظهر بعد انتهاء التحميل) -->
+        <div id="touch-controls" class="hidden absolute bottom-5 inset-x-6 sm:inset-x-10 z-40 flex items-center justify-between pointer-events-none" dir="ltr">
             <button type="button"
                     onpointerdown="event.stopPropagation(); triggerPlayerSlide();"
                     aria-label="تزحلق للأسفل"
@@ -78,7 +74,6 @@
                 <span class="text-[11px] sm:text-xs font-extrabold tracking-wide mt-0.5">أسفل</span>
             </button>
 
-            <!-- زر الأعلى (القفز) -->
             <button type="button"
                     onpointerdown="event.stopPropagation(); triggerPlayerJump();"
                     aria-label="قفز للأعلى"
@@ -88,7 +83,6 @@
             </button>
         </div>
 
-        <!-- عناصر إحصائيات مخفية للحفاظ على التوافق -->
         <div style="display:none;">
             <div id="layers-list"></div>
             <span id="stat-coins">0</span>
@@ -101,8 +95,11 @@
     <script>
         const GITHUB_REPO_OWNER = 'elaadelimohamed-commits';
         const GITHUB_REPO_NAME = 'game-assets';
+        const LOADING_BG_SRC = '1ac99f67.jpeg';
 
-        // محاولة قفل الشاشة أفقياً عند التفاعل على الهاتف
+        let loadingBgImg = null;
+        let giftAudioUrls = {};
+
         async function lockLandscapeOrientation() {
             try {
                 if (document.documentElement.requestFullscreen && !document.fullscreenElement) {
@@ -111,9 +108,32 @@
                 if (screen.orientation && screen.orientation.lock) {
                     await screen.orientation.lock('landscape').catch(() => {});
                 }
-            } catch (e) {
-                // في حال رفض المتصفح القفل البرمجي، سيتكفل CSS بالتدوير تلقائياً
+            } catch (_) {}
+        }
+
+        function setLoadingVisibility(isLoading) {
+            const controls = document.getElementById('touch-controls');
+            if (controls) {
+                controls.classList.toggle('hidden', isLoading);
             }
+        }
+
+        function setLoadingProgress(percent, statusText) {
+            const clamped = Math.max(gameState.loadingProgress, Math.min(100, percent));
+            gameState.targetLoadingProgress = clamped;
+            if (statusText) {
+                gameState.loadingStatusText = statusText;
+            }
+        }
+
+        function finishLoadingScreen() {
+            gameState.targetLoadingProgress = 100;
+            gameState.loadingProgress = 100;
+            gameState.loadingStatusText = 'جاهز للانطلاق!';
+            setTimeout(() => {
+                gameState.isLoading = false;
+                setLoadingVisibility(false);
+            }, 250);
         }
 
         function getRawGitHubUrl(branch, filePath) {
@@ -125,19 +145,39 @@
         }
 
         async function autoLoadFromGitHub() {
-            try {
-                showImportToast('جاري جلب الموارد تلقائياً من GitHub...');
+            gameState.isLoading = true;
+            gameState.loadingProgress = 5;
+            gameState.targetLoadingProgress = 8;
+            gameState.loadingStatusText = 'جاري الاتصال بمستودع الموارد...';
+            setLoadingVisibility(true);
 
+            const safetyTimeout = setTimeout(() => {
+                if (gameState.isLoading) {
+                    finishLoadingScreen();
+                }
+            }, 12000);
+
+            try {
                 const repoRes = await fetch(`https://api.github.com/repos/${GITHUB_REPO_OWNER}/${GITHUB_REPO_NAME}`);
                 if (!repoRes.ok) throw new Error(`تعذر الوصول للمستودع (${repoRes.status})`);
                 const repoInfo = await repoRes.json();
                 const branch = repoInfo.default_branch || 'main';
+                setLoadingProgress(15, 'جاري قراءة قائمة الملفات...');
 
                 const treeRes = await fetch(
                     `https://api.github.com/repos/${GITHUB_REPO_OWNER}/${GITHUB_REPO_NAME}/git/trees/${encodeURIComponent(branch)}?recursive=1`
                 );
                 if (!treeRes.ok) throw new Error(`تعذر قراءة شجرة الملفات (${treeRes.status})`);
                 const treeData = await treeRes.json();
+
+                const audioExtensions = /\.(mp3|wav|ogg)$/i;
+                (treeData.tree || []).forEach(item => {
+                    if (item.type === 'blob' && audioExtensions.test(item.path)) {
+                        const fileName = item.path.split('/').pop();
+                        const baseName = fileName.replace(/\.[^/.]+$/, '').toLowerCase().trim();
+                        giftAudioUrls[baseName] = getRawGitHubUrl(branch, item.path);
+                    }
+                });
 
                 const imageExtensions = /\.(png|jpe?g|webp|gif)$/i;
                 const entries = (treeData.tree || [])
@@ -152,6 +192,7 @@
 
                 if (entries.length === 0) {
                     showImportToast('لم يتم العثور على صور في المستودع، تم تحميل النموذج الافتراضي.');
+                    finishLoadingScreen();
                     return;
                 }
 
@@ -159,6 +200,9 @@
             } catch (err) {
                 console.warn('GitHub auto-import fallback:', err);
                 showImportToast(`تعذر الاستيراد التلقائي (${err.message}).`);
+                finishLoadingScreen();
+            } finally {
+                clearTimeout(safetyTimeout);
             }
         }
 
@@ -178,14 +222,23 @@
                 'sawma3a', 'zaytoun', 'iphon', 'tmar', 'wlma', 't3am'
             ];
 
-            const loadImageAsync = (url) => new Promise((resolve) => {
+            let completedCount = 0;
+            const totalCount = Math.max(1, sorted.length);
+
+            const loadImageAsync = (url, label = '') => new Promise((resolve) => {
                 const img = new Image();
                 img.crossOrigin = 'anonymous';
+                const done = (result) => {
+                    completedCount++;
+                    const pct = 15 + Math.round((completedCount / totalCount) * 80);
+                    setLoadingProgress(pct, label || `جاري تحميل الموارد (${completedCount}/${totalCount})...`);
+                    resolve(result);
+                };
                 img.onload = () => {
                     computeImageOpaqueBounds(img);
-                    resolve(img);
+                    done(img);
                 };
-                img.onerror = () => resolve(null);
+                img.onerror = () => done(null);
                 img.src = url;
             });
 
@@ -195,25 +248,25 @@
                 const baseName = item.name.replace(/\.[^/.]+$/, '').toLowerCase().trim();
 
                 if (giftNames.includes(baseName)) {
-                    specialTasks.push(loadImageAsync(item.url).then(img => {
+                    specialTasks.push(loadImageAsync(item.url, `جاري تحميل الهدايا: ${baseName}`).then(img => {
                         if (img) hiddenGiftImages[baseName] = img;
                     }));
                     continue;
                 }
                 if (baseName === 'avatar_p') {
-                    specialTasks.push(loadImageAsync(item.url).then(img => {
+                    specialTasks.push(loadImageAsync(item.url, 'جاري تحميل صورة اللاعب...').then(img => {
                         if (img) avatarPlayerImg = img;
                     }));
                     continue;
                 }
                 if (baseName === 'avatar_cp') {
-                    specialTasks.push(loadImageAsync(item.url).then(img => {
+                    specialTasks.push(loadImageAsync(item.url, 'جاري تحميل صورة المطارِد...').then(img => {
                         if (img) avatarChaserImg = img;
                     }));
                     continue;
                 }
                 if (baseName === 'down') {
-                    specialTasks.push(loadImageAsync(item.url).then(img => {
+                    specialTasks.push(loadImageAsync(item.url, 'جاري تحميل حركة التزحلق...').then(img => {
                         if (img) slidePlayerImage = img;
                     }));
                     continue;
@@ -232,6 +285,7 @@
             }
 
             await Promise.all(specialTasks);
+            setLoadingProgress(96, 'جاري تجهيز مشاهد اللعبة...');
 
             const newLayers = [];
 
@@ -310,6 +364,8 @@
             } else {
                 showImportToast('لم يتم العثور على صور مطابقة للأسماء المعتمدة.');
             }
+
+            finishLoadingScreen();
         }
 
         let customLevelData = {
@@ -372,7 +428,7 @@
         let lastFpsUpdate = performance.now();
         let layers = [];
         let showHitboxes = false;
-        
+
         let hiddenGiftImages = {};
         let giftAudioCache = {};
         let avatarPlayerImg = null;
@@ -385,8 +441,10 @@
             hearts: 3,
             maxHearts: 3,
             isGameOver: false,
-            isLoading: false,
+            isLoading: true,
             loadingProgress: 0,
+            targetLoadingProgress: 0,
+            loadingStatusText: 'جاري تجهيز اللعبة...',
             shakeTimer: 0,
             shakeIntensity: 0,
             flashAlpha: 0,
@@ -407,6 +465,7 @@
         };
 
         window.addEventListener('keydown', (e) => {
+            if (gameState.isLoading) return;
             if (document.activeElement && (document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'SELECT')) {
                 return;
             }
@@ -460,7 +519,7 @@
         }
 
         function updateChaseAI(deltaTime) {
-            if (!isPlaying || gameState.isGameOver) return;
+            if (!isPlaying || gameState.isGameOver || gameState.isLoading) return;
 
             const chaserLayer = layers.find(l => l.role === 'chase-player' && l.visible);
             const playerLayer = layers.find(l => l.role === 'player' && l.visible);
@@ -501,6 +560,7 @@
         }
 
         function triggerPlayerJump() {
+            if (gameState.isLoading) return;
             lockLandscapeOrientation();
 
             if (gameState.isGameOver) {
@@ -530,6 +590,7 @@
         }
 
         function triggerPlayerSlide() {
+            if (gameState.isLoading) return;
             lockLandscapeOrientation();
 
             if (gameState.isGameOver || !isPlaying) return;
@@ -580,7 +641,7 @@
                 } else {
                     img._opaqueBounds = { x: 0, y: 0, w: 1, h: 1 };
                 }
-            } catch (e) {
+            } catch (_) {
                 img._opaqueBounds = { x: 0, y: 0, w: 1, h: 1 };
             }
             return img._opaqueBounds;
@@ -591,7 +652,7 @@
                 this.id = config.id || 'layer_' + Date.now() + '_' + Math.random().toString(36).substr(2, 4);
                 this.name = config.name || 'طبقة جديدة';
                 this.role = config.role || 'decor';
-                this.mode = config.mode || 'sequence'; 
+                this.mode = config.mode || 'sequence';
                 this.speed = config.speed !== undefined ? config.speed : 1;
                 this.fps = config.fps !== undefined ? config.fps : 10;
                 this.scale = config.scale !== undefined ? config.scale : 1.0;
@@ -674,11 +735,11 @@
                 while (currentWidth < targetWidth) {
                     const imgIndex = this.getNextTileImageIndex(idx);
                     const img = this.images[imgIndex];
-                    
+
                     if (img && img.complete && img.naturalWidth > 0) {
                         const scaleFactor = (canvas.height / img.naturalHeight) * this.scale;
                         const w = img.naturalWidth * scaleFactor;
-                        
+
                         let tileGap = this.gap;
                         if (this.role === 'obstacle' || this.role === 'collectible') {
                             tileGap = 300 + Math.random() * 450;
@@ -719,7 +780,7 @@
             }
 
             update(deltaTime) {
-                if (!isPlaying || !this.visible || this.images.length === 0 || gameState.isGameOver) return;
+                if (!isPlaying || !this.visible || this.images.length === 0 || gameState.isGameOver || gameState.isLoading) return;
 
                 const moveAmount = this.speed * masterSpeedMultiplier * (deltaTime * 60);
 
@@ -750,7 +811,7 @@
                                         const lastIdx = this.stripTiles.length > 0 ? this.stripTiles[this.stripTiles.length - 1].imgIndex : removed.imgIndex;
                                         nextIdx = (lastIdx + 1) % this.images.length;
                                     }
-                                    
+
                                     let newRandomGap = this.gap;
                                     if (this.role === 'obstacle' || this.role === 'collectible') {
                                         newRandomGap = 320 + Math.random() * 450;
@@ -816,7 +877,7 @@
                         const scaleFactor = (canvas.height / img.naturalHeight) * this.scale;
                         const drawWidth = img.naturalWidth * scaleFactor;
                         const drawHeight = canvas.height * this.scale;
-                        
+
                         const activeOffsetY = tile.customOffsetY !== undefined ? tile.customOffsetY : this.offsetY;
                         const drawY = canvas.height - drawHeight - activeOffsetY;
 
@@ -840,7 +901,7 @@
                     const scaleFactor = (canvas.height / img.naturalHeight) * this.scale;
                     const drawWidth = img.naturalWidth * scaleFactor;
                     const drawHeight = canvas.height * this.scale;
-                    
+
                     const extraJumpY = this.role === 'player' ? playerPhysics.jumpOffset : 0;
                     let drawY = canvas.height - drawHeight - this.offsetY - extraJumpY;
                     ctx.save();
@@ -857,7 +918,7 @@
         }
 
         function updatePlayerPhysics(deltaTime) {
-            if (!isPlaying || gameState.isGameOver) return;
+            if (!isPlaying || gameState.isGameOver || gameState.isLoading) return;
 
             const dtScale = deltaTime * 60;
             playerPhysics.prevJumpOffset = playerPhysics.jumpOffset;
@@ -915,88 +976,30 @@
                    a.y + a.h > b.y;
         }
 
-  let giftAudioUrls = {};
+        function playGiftSound(giftKey) {
+            const key = (giftKey || '').toLowerCase().trim();
+            const audioUrl = giftAudioUrls[key];
+            if (!audioUrl) return;
 
-// 1. حدّث autoLoadFromGitHub لالتقاط ملفات الصوت من المستودع
-async function autoLoadFromGitHub() {
-    try {
-        showImportToast('جاري جلب الموارد تلقائياً من GitHub...');
-
-        const repoRes = await fetch(`https://api.github.com/repos/${GITHUB_REPO_OWNER}/${GITHUB_REPO_NAME}`);
-        if (!repoRes.ok) throw new Error(`تعذر الوصول للمستودع (${repoRes.status})`);
-        const repoInfo = await repoRes.json();
-        const branch = repoInfo.default_branch || 'main';
-
-        const treeRes = await fetch(
-            `https://api.github.com/repos/${GITHUB_REPO_OWNER}/${GITHUB_REPO_NAME}/git/trees/${encodeURIComponent(branch)}?recursive=1`
-        );
-        if (!treeRes.ok) throw new Error(`تعذر قراءة شجرة الملفات (${treeRes.status})`);
-        const treeData = await treeRes.json();
-
-        const audioExtensions = /\.(mp3|wav|ogg)$/i;
-        (treeData.tree || []).forEach(item => {
-            if (item.type === 'blob' && audioExtensions.test(item.path)) {
-                const fileName = item.path.split('/').pop();
-                const baseName = fileName.replace(/\.[^/.]+$/, '').toLowerCase().trim();
-                giftAudioUrls[baseName] = getRawGitHubUrl(branch, item.path);
-            }
-        });
-
-        const imageExtensions = /\.(png|jpe?g|webp|gif)$/i;
-        const entries = (treeData.tree || [])
-            .filter(item => item.type === 'blob' && imageExtensions.test(item.path))
-            .map(item => {
-                const fileName = item.path.split('/').pop();
-                return {
-                    name: fileName,
-                    url: getRawGitHubUrl(branch, item.path)
-                };
-            });
-
-        if (entries.length === 0) {
-            showImportToast('لم يتم العثور على صور في المستودع، تم تحميل النموذج الافتراضي.');
-            return;
+            try {
+                let audio = giftAudioCache[key];
+                if (!audio) {
+                    audio = new Audio();
+                    audio.preload = 'auto';
+                    audio.addEventListener('error', () => {
+                        delete giftAudioUrls[key];
+                        delete giftAudioCache[key];
+                    }, { once: true });
+                    audio.src = audioUrl;
+                    giftAudioCache[key] = audio;
+                }
+                if (audio.error) return;
+                audio.currentTime = 0;
+                const p = audio.play();
+                if (p && typeof p.catch === 'function') p.catch(() => {});
+            } catch (_) {}
         }
 
-        await processAssetEntries(entries, `تم استيراد ${entries.length} ملف من GitHub تلقائياً!`);
-    } catch (err) {
-        console.warn('GitHub auto-import fallback:', err);
-        showImportToast(`تعذر الاستيراد التلقائي (${err.message}).`);
-    }
-}
-
-// 2. استبدل playGiftSound بهذه النسخة الآمنة
-function playGiftSound(giftKey) {
-    const key = (giftKey || '').toLowerCase().trim();
-    const audioUrl = giftAudioUrls[key];
-
-    // إذا لم يوجد ملف صوتي مطابق في المستودع، نتجاوز التشغيل دون إثارة NotSupportedError
-    if (!audioUrl) return;
-
-    try {
-        let audio = giftAudioCache[key];
-        if (!audio) {
-            audio = new Audio();
-            audio.preload = 'auto';
-            audio.addEventListener('error', () => {
-                delete giftAudioUrls[key];
-                delete giftAudioCache[key];
-            }, { once: true });
-            audio.src = audioUrl;
-            giftAudioCache[key] = audio;
-        }
-
-        if (audio.error) return;
-
-        audio.currentTime = 0;
-        const playPromise = audio.play();
-        if (playPromise && typeof playPromise.catch === 'function') {
-            playPromise.catch(() => {});
-        }
-    } catch (_) {
-        // تجاهل أي خطأ صوتي كي لا يتوقف اللعب
-    }
-}
         function checkCollisions() {
             function getGiftBox(drawX, drawWidth, drawY) {
                 const giftSize = 250;
@@ -1008,13 +1011,13 @@ function playGiftSound(giftKey) {
                 };
             }
 
-            if (!isPlaying || gameState.isGameOver) return;
+            if (!isPlaying || gameState.isGameOver || gameState.isLoading) return;
 
             const playerLayer = layers.find(l => l.role === 'player' && l.visible);
             if (!playerLayer) return;
 
             let playerBox = getLayerHitbox(playerLayer);
-            
+
             if (playerBox && playerLayer.isSliding) {
                 const slideHeightReduction = playerBox.h * 0.6;
                 playerBox.h -= slideHeightReduction;
@@ -1076,7 +1079,7 @@ function playGiftSound(giftKey) {
                                 }
                                 updateGameStatsUI();
                             }
-                        } 
+                        }
                         else if (layer.role === 'obstacle') {
                             const horizontalOverlap = (playerBox.x + playerBox.w > itemBox.x + 8) && (playerBox.x < itemBox.x + itemBox.w - 8);
                             const landingTolerance = 38;
@@ -1159,7 +1162,7 @@ function playGiftSound(giftKey) {
                                         gameState.isGameOver = true;
                                     }
                                 }
-                            } 
+                            }
                             else if (checkRectOverlap(playerBox, itemBox) && !tile.hit && !tile.landedOn && playerPhysics.invulnerableTimer <= 0) {
                                 tile.hit = true;
                                 gameState.hearts = Math.max(0, gameState.hearts - 1);
@@ -1170,7 +1173,7 @@ function playGiftSound(giftKey) {
 
                                 playerPhysics.vy = Math.max(playerPhysics.vy, 14);
                                 playerPhysics.isGrounded = false;
-                                adjustChaseDistance(95, 'المطاردة تقترب! ▲', '#f87171'); 
+                                adjustChaseDistance(95, 'المطاردة تقترب! ▲', '#f87171');
                                 spawnFloatingText(playerBox.x + playerBox.w / 2, playerBox.y, '-1 💔 اصطدام!', '#ef4444');
                                 spawnParticles(itemBox.x + itemBox.w / 2, itemBox.y + itemBox.h / 2, '#ef4444', 22);
                                 updateGameStatsUI();
@@ -1268,6 +1271,92 @@ function playGiftSound(giftKey) {
             }
         }
 
+        function drawLoadingOverlay(deltaTime) {
+            // تحريك النسبة بسلاسة نحو الهدف الحقيقي
+            if (gameState.loadingProgress < gameState.targetLoadingProgress) {
+                gameState.loadingProgress = Math.min(
+                    gameState.targetLoadingProgress,
+                    gameState.loadingProgress + deltaTime * 90
+                );
+            }
+
+            ctx.save();
+
+            if (loadingBgImg && loadingBgImg.complete && loadingBgImg.naturalWidth > 0) {
+                ctx.drawImage(loadingBgImg, 0, 0, canvas.width, canvas.height);
+                ctx.fillStyle = 'rgba(10, 15, 30, 0.36)';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+            } else {
+                const bgGrad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+                bgGrad.addColorStop(0, '#0f172a');
+                bgGrad.addColorStop(0.5, '#1e1b4b');
+                bgGrad.addColorStop(1, '#312e81');
+                ctx.fillStyle = bgGrad;
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+            }
+
+            const barW = 820;
+            const barH = 54;
+            const barX = (canvas.width - barW) / 2;
+            const barY = canvas.height * 0.72;
+
+            // نص الحالة والنسبة المئوية فوق الشريط
+            ctx.font = '900 44px Cairo, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'bottom';
+            ctx.lineWidth = 8;
+            ctx.strokeStyle = '#000000';
+            const pctText = `${Math.floor(gameState.loadingProgress)}%`;
+            ctx.strokeText(`${gameState.loadingStatusText} • ${pctText}`, canvas.width / 2, barY - 22);
+            ctx.fillStyle = '#fde047';
+            ctx.fillText(`${gameState.loadingStatusText} • ${pctText}`, canvas.width / 2, barY - 22);
+
+            // خلفية شريط التحميل الداكنة
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+            ctx.strokeStyle = '#000000';
+            ctx.lineWidth = 6;
+            ctx.beginPath();
+            ctx.roundRect(barX, barY, barW, barH, 24);
+            ctx.fill();
+            ctx.stroke();
+
+            // التعبئة الذهبية المتدرجة
+            const ratio = Math.max(0, Math.min(1, gameState.loadingProgress / 100));
+            const innerPad = 6;
+            const fillW = Math.max(0, (barW - innerPad * 2) * ratio);
+            if (fillW > 0) {
+                const grad = ctx.createLinearGradient(barX, barY, barX + barW, barY);
+                grad.addColorStop(0, '#f59e0b');
+                grad.addColorStop(0.5, '#facc15');
+                grad.addColorStop(1, '#fef08a');
+
+                ctx.save();
+                ctx.beginPath();
+                ctx.roundRect(barX + innerPad, barY + innerPad, fillW, barH - innerPad * 2, 18);
+                ctx.clip();
+
+                ctx.fillStyle = grad;
+                ctx.fillRect(barX + innerPad, barY + innerPad, fillW, barH - innerPad * 2);
+
+                // لمعة علوية داخل الشريط
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
+                ctx.fillRect(barX + innerPad, barY + innerPad, fillW, (barH - innerPad * 2) * 0.42);
+                ctx.restore();
+            }
+
+            // نص LOADING أسفل الشريط
+            ctx.font = '900 32px Cairo, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'top';
+            ctx.lineWidth = 6;
+            ctx.strokeStyle = '#000000';
+            ctx.strokeText('LOADING...', canvas.width / 2, barY + barH + 14);
+            ctx.fillStyle = '#ffffff';
+            ctx.fillText('LOADING...', canvas.width / 2, barY + barH + 14);
+
+            ctx.restore();
+        }
+
         function drawGameHUD() {
             ctx.save();
 
@@ -1276,7 +1365,6 @@ function playGiftSound(giftKey) {
             }
             const totalScore = Math.floor(gameState.score) + (gameState.coins * 50);
 
-            // 1. بطاقة اللاعب الرئيسي (أعلى اليسار)
             const pCardX = 40;
             const pCardY = 25;
             const avatarSize = 135;
@@ -1321,12 +1409,11 @@ function playGiftSound(giftKey) {
                 drawCartoonHeart(ctx, hx, hy, 25, active ? '#ef4444' : '#334155');
             }
 
-            // 2. النتيجة الذهبية في المنتصف
             ctx.font = '900 82px Cairo, sans-serif';
             ctx.textAlign = 'center';
             ctx.textBaseline = 'top';
             const scoreText = `Score : ${totalScore}`;
-            
+
             ctx.lineWidth = 10;
             ctx.strokeStyle = '#000000';
             ctx.strokeText(scoreText, canvas.width / 2, 26);
@@ -1338,7 +1425,6 @@ function playGiftSound(giftKey) {
             ctx.fillStyle = scoreGrad;
             ctx.fillText(scoreText, canvas.width / 2, 26);
 
-            // 3. زر الإيقاف المؤقت الأصفر (أقصى اليمين)
             const pauseSize = 95;
             const pauseX = canvas.width - pauseSize - 35;
             const pauseY = 28;
@@ -1380,7 +1466,6 @@ function playGiftSound(giftKey) {
                 ctx.fill(); ctx.stroke();
             }
 
-            // 4. بطاقة الشخصية المطاردة (Mol Chfenja)
             const cCardW = 420;
             const cCardX = pauseX - cCardW - 35;
             const cCardY = 25;
@@ -1442,7 +1527,6 @@ function playGiftSound(giftKey) {
             ctx.roundRect(barX + 3, barY + 3, (barW - 6) * dangerRatio, barH - 6, 5);
             ctx.fill();
 
-            // 5. شاشة نهاية اللعبة
             if (gameState.isGameOver) {
                 ctx.fillStyle = 'rgba(2, 6, 23, 0.78)';
                 ctx.fillRect(0, 0, canvas.width, canvas.height);
@@ -1528,6 +1612,10 @@ function playGiftSound(giftKey) {
             canvas = document.getElementById('parallaxCanvas');
             ctx = canvas.getContext('2d');
             changeResolution('1920x1080');
+
+            loadingBgImg = new Image();
+            loadingBgImg.src = LOADING_BG_SRC;
+
             loadDemoPresets();
             updateGameStatsUI();
             autoLoadFromGitHub();
@@ -1565,7 +1653,7 @@ function playGiftSound(giftKey) {
                 for (let i = 0; i < 90; i++) {
                     tctx.fillRect((i * 197) % 1920, (i * 131) % 600, (i % 3) + 1.5, (i % 3) + 1.5);
                 }
-            } 
+            }
             else if (type === 'far-houses') {
                 tempCanvas.width = 450; tempCanvas.height = 1080;
                 tctx.fillStyle = variant % 2 === 0 ? '#1e1b4b' : '#252159';
@@ -1576,7 +1664,7 @@ function playGiftSound(giftKey) {
                         if ((x + y) % 3 !== 0) tctx.fillRect(x, y, 26, 30);
                     }
                 }
-            } 
+            }
             else if (type === 'near-houses') {
                 tempCanvas.width = 520; tempCanvas.height = 1080;
                 tctx.fillStyle = '#3730a3';
@@ -1810,6 +1898,12 @@ function playGiftSound(giftKey) {
 
             ctx.clearRect(0, 0, canvas.width, canvas.height);
 
+            if (gameState.isLoading) {
+                drawLoadingOverlay(deltaTime);
+                requestAnimationFrame(gameLoop);
+                return;
+            }
+
             ctx.save();
             if (gameState.shakeTimer > 0) {
                 gameState.shakeTimer = Math.max(0, gameState.shakeTimer - deltaTime);
@@ -1835,14 +1929,13 @@ function playGiftSound(giftKey) {
         }
 
         function handleCanvasPointerDown(e) {
-            lockLandscapeOrientation();
             if (gameState.isLoading) return;
+            lockLandscapeOrientation();
 
             const rect = canvas.getBoundingClientRect();
             const isPortraitRotated = window.innerHeight > window.innerWidth;
             let clickX, clickY;
 
-            // حساب إحداثيات اللمس بدقة سواء كانت الشاشة مدورة عبر CSS أو طبيعية
             if (isPortraitRotated) {
                 clickX = ((e.clientY - rect.top) / rect.height) * canvas.width;
                 clickY = ((rect.right - e.clientX) / rect.width) * canvas.height;
@@ -1851,7 +1944,6 @@ function playGiftSound(giftKey) {
                 clickY = ((e.clientY - rect.top) / rect.height) * canvas.height;
             }
 
-            // التحقق من النقر على زر الإيقاف المؤقت الأصفر
             if (window.pauseBtnRect) {
                 const b = window.pauseBtnRect;
                 if (clickX >= b.x && clickX <= b.x + b.w && clickY >= b.y && clickY <= b.y + b.h) {

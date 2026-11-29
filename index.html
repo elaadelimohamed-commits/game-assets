@@ -168,6 +168,227 @@
     </main>
 
     <script>
+        const GITHUB_REPO_CONFIG = {
+    enabled: true,
+    owner: 'elaadelimohamed-commits',
+    repo: 'game-assets',
+    folder: '',       // ضع اسم المجلد الفرعي إن وجد، أو اتركه فارغاً '' إذا كان في الجذر
+    branch: 'main'    // إذا كان فرعك الأساسي master غيّره إلى 'master'
+};
+
+function classifyAndLoadEntries(entries) {
+    const imageEntries = entries.filter(item =>
+        /\.(png|jpe?g|webp|gif|svg)$/i.test(item.name)
+    );
+    if (!imageEntries.length) return Promise.resolve(false);
+
+    const naturalSort = (a, b) =>
+        a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' });
+    imageEntries.sort(naturalSort);
+
+    const buckets = {
+        sky: [], cloud: [], bhouse: [], house: [],
+        wall: [], ground: [], block: [], enr: [], player: [], chasePlayer: []
+    };
+
+    const giftNames = [
+        'm9raj', 'nba9', 'zayt', 'cih', 'enr1', 'enr2',
+        'sawma3a', 'zaytoun', 'iphon', 'tmar', 'wlma', 't3am'
+    ];
+
+    const specialTasks = [];
+
+    imageEntries.forEach(item => {
+        const baseName = item.name.replace(/\.[^/.]+$/, '').toLowerCase().trim();
+
+        if (giftNames.includes(baseName)) {
+            specialTasks.push(
+                item.getUrl().then(url => {
+                    const giftImg = new Image();
+                    giftImg.crossOrigin = 'anonymous';
+                    giftImg.src = url;
+                    hiddenGiftImages[baseName] = giftImg;
+                })
+            );
+            return;
+        }
+
+        if (baseName === 'avatar_p') {
+            specialTasks.push(
+                item.getUrl().then(url => {
+                    const img = new Image();
+                    img.crossOrigin = 'anonymous';
+                    img.src = url;
+                    avatarPlayerImg = img;
+                })
+            );
+            return;
+        }
+
+        if (baseName === 'avatar_cp') {
+            specialTasks.push(
+                item.getUrl().then(url => {
+                    const img = new Image();
+                    img.crossOrigin = 'anonymous';
+                    img.src = url;
+                    avatarChaserImg = img;
+                })
+            );
+            return;
+        }
+
+        if (baseName === 'down') {
+            specialTasks.push(
+                item.getUrl().then(url => new Promise(resolve => {
+                    const img = new Image();
+                    img.crossOrigin = 'anonymous';
+                    img.onload = () => {
+                        computeImageOpaqueBounds(img);
+                        slidePlayerImage = img;
+                        resolve();
+                    };
+                    img.src = url;
+                }))
+            );
+            return;
+        }
+
+        if (baseName.startsWith('sky')) buckets.sky.push(item);
+        else if (baseName.startsWith('cloud')) buckets.cloud.push(item);
+        else if (baseName.startsWith('bhouse')) buckets.bhouse.push(item);
+        else if (baseName.startsWith('house')) buckets.house.push(item);
+        else if (baseName.startsWith('wall')) buckets.wall.push(item);
+        else if (baseName.startsWith('ground')) buckets.ground.push(item);
+        else if (baseName.startsWith('block')) buckets.block.push(item);
+        else if (baseName.startsWith('enr')) buckets.enr.push(item);
+        else if (/^p\d+$/.test(baseName)) buckets.player.push(item);
+        else if (/^cp\d+$/.test(baseName) || baseName.startsWith('chase')) buckets.chasePlayer.push(item);
+    });
+
+    const resolveBucket = list =>
+        Promise.all(list.map(async entry => ({
+            url: await entry.getUrl(),
+            name: entry.name.toLowerCase()
+        })));
+
+    return Promise.all([
+        ...specialTasks,
+        Promise.all([
+            resolveBucket(buckets.sky),
+            resolveBucket(buckets.cloud),
+            resolveBucket(buckets.bhouse),
+            resolveBucket(buckets.house),
+            resolveBucket(buckets.wall),
+            resolveBucket(buckets.ground),
+            resolveBucket(buckets.block),
+            resolveBucket(buckets.enr),
+            resolveBucket(buckets.player),
+            resolveBucket(buckets.chasePlayer)
+        ]).then(([skyImgs, cloudImgs, bhouseImgs, houseImgs, wallImgs, groundImgs, blockImgs, enrImgs, playerImgs, chaseImgs]) => {
+            const newLayers = [];
+
+            if (skyImgs.length) {
+                newLayers.push(new Layer({
+                    name: `السماء (${skyImgs.length})`, role: 'decor',
+                    mode: 'sequence', speed: 0, scale: 1.0, offsetY: 0, gap: 0, repeat: false,
+                    imageSources: skyImgs.map(i => i.url)
+                }));
+            }
+            if (cloudImgs.length) {
+                newLayers.push(new Layer({
+                    name: `السحب (${cloudImgs.length})`, role: 'decor',
+                    mode: 'sequence', speed: 0.5, scale: 1.0, offsetY: 0, gap: 120, randomize: cloudImgs.length > 1, repeat: true,
+                    imageSources: cloudImgs.map(i => i.url)
+                }));
+            }
+            if (bhouseImgs.length) {
+                newLayers.push(new Layer({
+                    name: `المنازل البعيدة (${bhouseImgs.length})`, role: 'decor',
+                    mode: 'sequence', speed: 2.0, scale: 1.0, offsetY: 0, gap: 0, randomize: bhouseImgs.length > 1, repeat: true,
+                    imageSources: bhouseImgs.map(i => i.url)
+                }));
+            }
+            if (wallImgs.length) {
+                newLayers.push(new Layer({
+                    name: `الجدار (${wallImgs.length})`, role: 'decor',
+                    mode: 'sequence', speed: 2.0, scale: 1.0, offsetY: 0, gap: 0, repeat: true,
+                    imageSources: wallImgs.map(i => i.url)
+                }));
+            }
+            if (houseImgs.length) {
+                newLayers.push(new Layer({
+                    name: `المنازل القريبة (${houseImgs.length})`, role: 'decor',
+                    mode: 'sequence', speed: 2.6, scale: 1.0, offsetY: 0, gap: 0, randomize: houseImgs.length > 1, repeat: true,
+                    imageSources: houseImgs.map(i => i.url)
+                }));
+            }
+            if (groundImgs.length) {
+                newLayers.push(new Layer({
+                    name: `الأرضية (${groundImgs.length})`, role: 'decor',
+                    mode: 'sequence', speed: 6.0, scale: 1.0, offsetY: 0, gap: 0, repeat: true,
+                    imageSources: groundImgs.map(i => i.url)
+                }));
+            }
+            if (blockImgs.length) {
+                newLayers.push(new Layer({
+                    name: `العقبات العشوائية (${blockImgs.length})`, role: 'obstacle',
+                    mode: 'sequence', speed: 6.0, scale: 1.0, offsetY: 0, gap: 400, randomize: blockImgs.length > 1, repeat: true,
+                    imageSources: blockImgs.map(i => i.url)
+                }));
+            }
+            if (chaseImgs.length) {
+                newLayers.push(new Layer({
+                    name: `الشخصية المطاردة الثانية (${chaseImgs.length} فريم)`, role: 'chase-player',
+                    mode: 'animation', speed: 0, x: 150, scale: 1.0, offsetY: 0, fps: 12, repeat: false,
+                    imageSources: chaseImgs.map(i => i.url)
+                }));
+            }
+            if (playerImgs.length) {
+                newLayers.push(new Layer({
+                    name: `الشخصية الرئيسية (${playerImgs.length} فريم)`, role: 'player',
+                    mode: 'animation', speed: 0, x: 650, scale: 1.0, offsetY: 0, fps: 12, repeat: false,
+                    imageSources: playerImgs.map(i => i.url)
+                }));
+            }
+
+            if (newLayers.length > 0) {
+                layers = newLayers;
+                resetScene();
+                renderLayersUI();
+                showImportToast('تم استيراد الموارد تلقائياً من مستودع game-assets!');
+                return true;
+            }
+            return false;
+        })
+    ]);
+}
+
+async function autoLoadGameAssetsFromRepo() {
+    const { enabled, owner, repo, folder, branch } = GITHUB_REPO_CONFIG;
+    if (!enabled) return false;
+
+    const cleanFolder = folder.replace(/^\/+|\/+$/g, '');
+    const apiUrl = `https://api.github.com/repos/${owner}/${repo}/contents/${cleanFolder}?ref=${branch}`;
+
+    try {
+        const res = await fetch(apiUrl);
+        if (!res.ok) throw new Error(`GitHub API HTTP ${res.status}`);
+        const items = await res.json();
+        if (!Array.isArray(items)) return false;
+
+        const fileEntries = items
+            .filter(entry => entry.type === 'file')
+            .map(entry => ({
+                name: entry.name,
+                getUrl: async () => entry.download_url || (cleanFolder ? `${cleanFolder}/${entry.name}` : entry.name)
+            }));
+
+        return await classifyAndLoadEntries(fileEntries);
+    } catch (err) {
+        console.warn('فشل الاستيراد التلقائي من المستودع:', err);
+        return false;
+    }
+}
       let customLevelData = {
     "stageName": "المرحلة الأولى",
 
@@ -455,15 +676,17 @@ function updateChaseAI(deltaTime) {
             return img._opaqueBounds;
         }
 
-        window.onload = () => {
-            canvas = document.getElementById('parallaxCanvas');
-            ctx = canvas.getContext('2d');
-            changeResolution('1920x1080');
-            loadDemoPresets();
-            renderLayersUI();
-            updateGameStatsUI();
-            requestAnimationFrame(gameLoop);
-        };
+       window.onload = async () => {
+    canvas = document.getElementById('parallaxCanvas');
+    ctx = canvas.getContext('2d');
+    changeResolution('1920x1080');
+    loadDemoPresets();
+    renderLayersUI();
+    updateGameStatsUI();
+    requestAnimationFrame(gameLoop);
+
+    await autoLoadGameAssetsFromRepo();
+};
 
         class Layer {
             constructor(config) {

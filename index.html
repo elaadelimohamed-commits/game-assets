@@ -7,8 +7,28 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;800;900&display=swap" rel="stylesheet">
+   <!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>استوديو تحريك البارالاكس واللعبة التفاعلية 2D (1920×1080)</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;800;900&display=swap" rel="stylesheet">
     <style>
-        * { font-family: 'Cairo', sans-serif; }
+        * { 
+            font-family: 'Cairo', sans-serif; 
+            -webkit-tap-highlight-color: transparent;
+        }
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+            background-color: #030712;
+        }
         ::-webkit-scrollbar { width: 6px; height: 6px; }
         ::-webkit-scrollbar-track { background: #1f2937; }
         ::-webkit-scrollbar-thumb { background: #4b5563; border-radius: 3px; }
@@ -24,16 +44,16 @@
         }
     </style>
 </head>
-<body class="bg-gray-950 text-gray-100 min-h-screen flex flex-col justify-between overflow-x-hidden">
+<body class="bg-gray-950 text-gray-100 w-screen h-screen overflow-hidden select-none">
 
-    <!-- Header Section -->
-    <header class="bg-gray-900 border-b border-gray-800 px-6 py-4 flex flex-wrap justify-between items-center shadow-lg gap-4">
+    <!-- Header Section (مخفي في وضع اللعب) -->
+    <header style='display:none;' class="bg-gray-900 border-b border-gray-800 px-6 py-4 flex flex-wrap justify-between items-center shadow-lg gap-4">
         <div class="flex items-center gap-3">
             <div class="bg-indigo-600 p-2.5 rounded-xl shadow-indigo-500/30 shadow-lg">
                 <i class="fa-solid me-1 fa-gamepad text-2xl text-white"></i>
             </div>
             <div>
-                <h1 class="text-xl font-bold text-white tracking-wide">مُحرك البارالاكس واللعبة التفاعلية 2D (مع نظام الهدايا المخفية والأصوات)</h1>
+                <h1 class="text-xl font-bold text-white tracking-wide">مُحرك البارالاكس واللعبة التفاعلية 2D</h1>
                 <p class="text-xs text-gray-400">الرئيسية عند X=650 • المطاردة عند X=150 • هدايا مخفية داخل الصناديق</p>
             </div>
         </div>
@@ -49,10 +69,10 @@
                 <i class="fa-solid fa-arrow-up"></i>
                 <span>قفز (Space)</span>
             </button>
-<button onclick="triggerPlayerSlide()" class="flex items-center gap-2 bg-cyan-600 hover:bg-cyan-500 text-white font-bold px-4 py-2 rounded-lg transition-all duration-200 shadow-md">
-    <i class="fa-solid fa-arrow-down"></i>
-    <span>تزحلق (S / ↓)</span>
-</button>
+            <button onclick="triggerPlayerSlide()" class="flex items-center gap-2 bg-cyan-600 hover:bg-cyan-500 text-white font-bold px-4 py-2 rounded-lg transition-all duration-200 shadow-md">
+                <i class="fa-solid fa-arrow-down"></i>
+                <span>تزحلق (S / ↓)</span>
+            </button>
             <div class="h-6 w-px bg-gray-700 mx-1"></div>
 
             <button id="btn-play-pause" onclick="togglePlay()" class="flex items-center gap-2 bg-indigo-600 hover:bg-indigo-500 text-white font-semibold px-4 py-2 rounded-lg transition-all duration-200 shadow-md">
@@ -72,119 +92,110 @@
         </div>
     </header>
 
-    <div id="import-toast" class="hidden fixed bottom-5 left-5 z-50 bg-gray-900 border border-emerald-500/60 text-white px-4 py-3 rounded-xl shadow-2xl flex items-center gap-3 transition-all">
-        <i class="fa-solid fa-circle-check text-emerald-400 text-xl"></i>
+    <div id="import-toast" class="hidden fixed top-24 left-1/2 -translate-x-1/2 z-50 bg-gray-900/90 border border-emerald-500/60 text-white px-4 py-2.5 rounded-xl shadow-2xl flex items-center gap-3 transition-all pointer-events-none">
+        <i class="fa-solid fa-circle-check text-emerald-400 text-lg"></i>
         <div id="import-toast-msg" class="text-xs leading-relaxed"></div>
     </div>
 
-    <!-- Main Workspace -->
-    <main class="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-6 p-4 md:p-6 max-w-[1800px] w-full mx-auto">
+    <!-- Main Fullscreen Workspace -->
+    <main class="w-screen h-screen relative overflow-hidden">
         
-        <section class="lg:col-span-5 xl:col-span-4 flex flex-col gap-4">
-            <div class="bg-gray-900 border border-gray-800 rounded-2xl p-4 shadow-xl flex flex-col gap-4 max-h-[calc(100vh-140px)]">
-                <div class="flex justify-between items-center border-b border-gray-800 pb-3">
-                    <h2 class="text-lg font-bold flex items-center gap-2 text-indigo-400">
-                        <i class="fa-solid fa-sliders"></i>
-                        <span>قائمة الطبقات</span>
-                    </h2>
-                    <button onclick="addNewLayer()" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold px-3 py-2 rounded-lg transition-all flex items-center gap-1.5 shadow-lg shadow-emerald-900/40">
-                        <i class="fa-solid fa-plus"></i>
-                        <span>إضافة طبقة</span>
-                    </button>
-                </div>
-
-                <div class="bg-gray-800/90 p-3 rounded-xl border border-indigo-500/30 space-y-2.5">
-                    <div class="flex items-center justify-between">
-                        <span class="text-xs font-bold text-indigo-300"><i class="fa-solid fa-person-running ml-1"></i> إعدادات اللاعب والتصادم</span>
-                        <label class="flex items-center gap-1.5 text-[11px] text-gray-300 cursor-pointer">
-                            <input type="checkbox" id="toggle-hitboxes" onchange="showHitboxes = this.checked" class="accent-rose-500 rounded">
-                            <span>إظهار مربعات التصادم</span>
-                        </label>
-                    </div>
-                    <div class="grid grid-cols-2 gap-2 text-xs">
-                        <div class="flex items-center justify-between bg-gray-900 px-2.5 py-1.5 rounded-lg border border-gray-700">
-                            <span class="text-gray-400 text-[11px]">قوة القفز:</span>
-                            <input type="number" id="input-jump-force" value="25" min="10" max="50" onchange="playerPhysics.jumpForce = parseFloat(this.value) || 25"
-                                   class="w-14 bg-gray-950 text-center font-mono text-emerald-400 text-xs py-0.5 rounded border border-gray-700">
-                        </div>
-                        <div class="flex items-center justify-between bg-gray-900 px-2.5 py-1.5 rounded-lg border border-gray-700">
-                            <span class="text-gray-400 text-[11px]">الجاذبية:</span>
-                            <input type="number" id="input-gravity" value="1.15" step="0.05" min="0.2" max="3" onchange="playerPhysics.gravity = parseFloat(this.value) || 1.15"
-                                   class="w-14 bg-gray-950 text-center font-mono text-amber-400 text-xs py-0.5 rounded border border-gray-700">
-                        </div>
-                    </div>
-                </div>
-
-                <div id="layers-list" class="flex-1 overflow-y-auto space-y-3 pr-1"></div>
-            </div>
+        <section style='display:none;' class="flex flex-col gap-4">
+            <div id="layers-list"></div>
         </section>
 
-        <section class="lg:col-span-7 xl:col-span-8 flex flex-col gap-4">
-            <div class="bg-gray-900 border border-gray-800 rounded-2xl p-4 shadow-xl flex flex-col h-full">
-                <div class="flex justify-between items-center mb-3">
-                    <h2 class="text-lg font-bold text-gray-200 flex items-center gap-2">
-                        <i class="fa-solid fa-display text-indigo-400"></i>
-                        <span>شاشة اللعب المباشرة (الرئيسية عند 650 والمطاردة عند 150)</span>
-                    </h2>
-                    <div class="flex items-center gap-3">
-                        <div class="flex items-center gap-2 bg-gray-800 px-3 py-1.5 rounded-lg border border-gray-700">
-                            <span class="text-xs text-gray-400">الدقة:</span>
-                            <select id="canvas-resolution" onchange="changeResolution(this.value)" class="bg-transparent text-xs text-indigo-300 font-semibold focus:outline-none cursor-pointer">
-                                <option value="1920x1080" class="bg-gray-900" selected>1920 × 1080 (FHD أفقي)</option>
-                                <option value="1280x720" class="bg-gray-900">1280 × 720 (HD)</option>
-                                <option value="1080x1920" class="bg-gray-900">1080 × 1920 (عمودي)</option>
-                            </select>
-                        </div>
-                        <button onclick="toggleFullScreen()" class="bg-gray-800 hover:bg-gray-700 text-gray-300 p-2 rounded-lg border border-gray-700 transition" title="ملء الشاشة">
-                            <i class="fa-solid fa-expand"></i>
-                        </button>
-                    </div>
-                </div>
+        <!-- شاشة اللعب بملء الشاشة الكامل -->
+        <section class="w-full h-full relative flex items-center justify-center bg-gray-950">
+            <div class="relative w-full h-full transparent-bg overflow-hidden flex items-center justify-center">
+                <canvas id="parallaxCanvas" onpointerdown="handleCanvasPointerDown(event)" class="w-full h-full object-fill cursor-pointer select-none touch-none"></canvas>
 
-                <div class="relative flex-1 transparent-bg rounded-xl overflow-hidden border border-gray-800 flex items-center justify-center min-h-[350px] md:min-h-[500px]">
-                    <canvas id="parallaxCanvas" onpointerdown="triggerPlayerJump()" class="w-full h-auto aspect-video max-h-[72vh] shadow-2xl cursor-pointer select-none"></canvas>
-                </div>
+                <!-- أزرار التحكم العائمة (للأعلى وللأسفل) -->
+                <div class="fixed bottom-6 inset-x-6 sm:inset-x-10 z-40 flex items-center justify-between pointer-events-none" dir="ltr">
+                    <!-- زر الأسفل (التزحلق) -->
+                    <button type="button"
+                            onpointerdown="event.stopPropagation(); triggerPlayerSlide();"
+                            aria-label="تزحلق للأسفل"
+                            class="pointer-events-auto w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-cyan-500/80 hover:bg-cyan-400 active:scale-90 active:bg-cyan-600 backdrop-blur-md border-4 border-white/80 shadow-[0_8px_25px_rgba(6,182,212,0.5)] flex flex-col items-center justify-center text-white transition-transform duration-100 touch-none">
+                        <i class="fa-solid fa-chevron-down text-3xl sm:text-4xl drop-shadow"></i>
+                        <span class="text-[11px] sm:text-xs font-extrabold tracking-wide mt-0.5"></span>
+                    </button>
 
-                <div class="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-3">
-                    <div class="bg-gray-800/60 border border-gray-800 rounded-xl p-3 text-center">
-                        <span class="text-xs text-gray-400 block">العملات المجمعة</span>
-                        <span id="stat-coins" class="text-lg font-bold text-amber-400">0</span>
-                    </div>
-                    <div class="bg-gray-800/60 border border-gray-800 rounded-xl p-3 text-center">
-                        <span class="text-xs text-gray-400 block">القلوب المتبقية</span>
-                        <span id="stat-hearts" class="text-lg font-bold text-rose-500">3</span>
-                    </div>
-                    <div class="bg-gray-800/60 border border-gray-800 rounded-xl p-3 text-center">
-                        <span class="text-xs text-gray-400 block">معدل الأطر (FPS)</span>
-                        <span id="stat-fps" class="text-lg font-bold text-emerald-400">60</span>
-                    </div>
-                    <div class="bg-gray-800/60 border border-gray-800 rounded-xl p-3 text-center">
-                        <span class="text-xs text-gray-400 block">حالة اللعب</span>
-                        <span id="stat-status" class="text-lg font-bold text-emerald-400">يعمل</span>
-                    </div>
+                    <!-- زر الأعلى (القفز) -->
+                    <button type="button"
+                            onpointerdown="event.stopPropagation(); triggerPlayerJump();"
+                            aria-label="قفز للأعلى"
+                            class="pointer-events-auto w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-emerald-500/80 hover:bg-emerald-400 active:scale-90 active:bg-emerald-600 backdrop-blur-md border-4 border-white/80 shadow-[0_8px_25px_rgba(16,185,129,0.5)] flex flex-col items-center justify-center text-white transition-transform duration-100 touch-none">
+                        <i class="fa-solid fa-chevron-up text-3xl sm:text-4xl drop-shadow"></i>
+                        <span class="text-[11px] sm:text-xs font-extrabold tracking-wide mt-0.5"></span>
+                    </button>
                 </div>
+            </div>
+
+            <!-- إحصائيات مخفية للحفاظ على توافق الدوال -->
+            <div style='display:none;'>
+                <span id="stat-coins">0</span>
+                <span id="stat-hearts">3</span>
+                <span id="stat-fps">60</span>
+                <span id="stat-status">يعمل</span>
             </div>
         </section>
     </main>
 
     <script>
-        const GITHUB_REPO_CONFIG = {
-    enabled: true,
-    owner: 'elaadelimohamed-commits',
-    repo: 'game-assets',
-    folder: '',       // ضع اسم المجلد الفرعي إن وجد، أو اتركه فارغاً '' إذا كان في الجذر
-    branch: 'main'    // إذا كان فرعك الأساسي master غيّره إلى 'master'
-};
+        const GITHUB_REPO_OWNER = 'elaadelimohamed-commits';
+const GITHUB_REPO_NAME = 'game-assets';
 
-function classifyAndLoadEntries(entries) {
-    const imageEntries = entries.filter(item =>
-        /\.(png|jpe?g|webp|gif|svg)$/i.test(item.name)
-    );
-    if (!imageEntries.length) return Promise.resolve(false);
+function getRawGitHubUrl(branch, filePath) {
+    const encodedPath = filePath
+        .split('/')
+        .map(segment => encodeURIComponent(segment))
+        .join('/');
+    return `https://raw.githubusercontent.com/${GITHUB_REPO_OWNER}/${GITHUB_REPO_NAME}/${branch}/${encodedPath}`;
+}
 
+async function autoLoadFromGitHub() {
+    try {
+        showImportToast('جاري جلب الموارد تلقائياً من GitHub...');
+
+        const repoRes = await fetch(`https://api.github.com/repos/${GITHUB_REPO_OWNER}/${GITHUB_REPO_NAME}`);
+        if (!repoRes.ok) throw new Error(`تعذر الوصول للمستودع (${repoRes.status})`);
+        const repoInfo = await repoRes.json();
+        const branch = repoInfo.default_branch || 'main';
+
+        const treeRes = await fetch(
+            `https://api.github.com/repos/${GITHUB_REPO_OWNER}/${GITHUB_REPO_NAME}/git/trees/${encodeURIComponent(branch)}?recursive=1`
+        );
+        if (!treeRes.ok) throw new Error(`تعذر قراءة شجرة الملفات (${treeRes.status})`);
+        const treeData = await treeRes.json();
+
+        const imageExtensions = /\.(png|jpe?g|webp|gif)$/i;
+        const entries = (treeData.tree || [])
+            .filter(item => item.type === 'blob' && imageExtensions.test(item.path))
+            .map(item => {
+                const fileName = item.path.split('/').pop();
+                return {
+                    name: fileName,
+                    url: getRawGitHubUrl(branch, item.path)
+                };
+            });
+
+        if (entries.length === 0) {
+            showImportToast('لم يتم العثور على صور في المستودع، تم تحميل النموذج الافتراضي.');
+            return;
+        }
+
+        await processAssetEntries(entries, `تم استيراد ${entries.length} ملف من GitHub تلقائياً!`);
+    } catch (err) {
+        console.warn('GitHub auto-import fallback:', err);
+        showImportToast(`تعذر الاستيراد التلقائي (${err.message}). يمكنك استخدام زر رفع المجلد.`);
+    }
+}
+
+async function processAssetEntries(entries, successMessage = 'تم استيراد الطبقات والهدايا المخفية بنجاح!') {
     const naturalSort = (a, b) =>
         a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' });
-    imageEntries.sort(naturalSort);
+
+    const sorted = [...entries].sort(naturalSort);
 
     const buckets = {
         sky: [], cloud: [], bhouse: [], house: [],
@@ -196,61 +207,45 @@ function classifyAndLoadEntries(entries) {
         'sawma3a', 'zaytoun', 'iphon', 'tmar', 'wlma', 't3am'
     ];
 
+    const loadImageAsync = (url) => new Promise((resolve) => {
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => {
+            computeImageOpaqueBounds(img);
+            resolve(img);
+        };
+        img.onerror = () => resolve(null);
+        img.src = url;
+    });
+
     const specialTasks = [];
 
-    imageEntries.forEach(item => {
+    for (const item of sorted) {
         const baseName = item.name.replace(/\.[^/.]+$/, '').toLowerCase().trim();
 
         if (giftNames.includes(baseName)) {
-            specialTasks.push(
-                item.getUrl().then(url => {
-                    const giftImg = new Image();
-                    giftImg.crossOrigin = 'anonymous';
-                    giftImg.src = url;
-                    hiddenGiftImages[baseName] = giftImg;
-                })
-            );
-            return;
+            specialTasks.push(loadImageAsync(item.url).then(img => {
+                if (img) hiddenGiftImages[baseName] = img;
+            }));
+            continue;
         }
-
         if (baseName === 'avatar_p') {
-            specialTasks.push(
-                item.getUrl().then(url => {
-                    const img = new Image();
-                    img.crossOrigin = 'anonymous';
-                    img.src = url;
-                    avatarPlayerImg = img;
-                })
-            );
-            return;
+            specialTasks.push(loadImageAsync(item.url).then(img => {
+                if (img) avatarPlayerImg = img;
+            }));
+            continue;
         }
-
         if (baseName === 'avatar_cp') {
-            specialTasks.push(
-                item.getUrl().then(url => {
-                    const img = new Image();
-                    img.crossOrigin = 'anonymous';
-                    img.src = url;
-                    avatarChaserImg = img;
-                })
-            );
-            return;
+            specialTasks.push(loadImageAsync(item.url).then(img => {
+                if (img) avatarChaserImg = img;
+            }));
+            continue;
         }
-
         if (baseName === 'down') {
-            specialTasks.push(
-                item.getUrl().then(url => new Promise(resolve => {
-                    const img = new Image();
-                    img.crossOrigin = 'anonymous';
-                    img.onload = () => {
-                        computeImageOpaqueBounds(img);
-                        slidePlayerImage = img;
-                        resolve();
-                    };
-                    img.src = url;
-                }))
-            );
-            return;
+            specialTasks.push(loadImageAsync(item.url).then(img => {
+                if (img) slidePlayerImage = img;
+            }));
+            continue;
         }
 
         if (baseName.startsWith('sky')) buckets.sky.push(item);
@@ -263,130 +258,87 @@ function classifyAndLoadEntries(entries) {
         else if (baseName.startsWith('enr')) buckets.enr.push(item);
         else if (/^p\d+$/.test(baseName)) buckets.player.push(item);
         else if (/^cp\d+$/.test(baseName) || baseName.startsWith('chase')) buckets.chasePlayer.push(item);
-    });
+    }
 
-    const resolveBucket = list =>
-        Promise.all(list.map(async entry => ({
-            url: await entry.getUrl(),
-            name: entry.name.toLowerCase()
-        })));
+    await Promise.all(specialTasks);
 
-    return Promise.all([
-        ...specialTasks,
-        Promise.all([
-            resolveBucket(buckets.sky),
-            resolveBucket(buckets.cloud),
-            resolveBucket(buckets.bhouse),
-            resolveBucket(buckets.house),
-            resolveBucket(buckets.wall),
-            resolveBucket(buckets.ground),
-            resolveBucket(buckets.block),
-            resolveBucket(buckets.enr),
-            resolveBucket(buckets.player),
-            resolveBucket(buckets.chasePlayer)
-        ]).then(([skyImgs, cloudImgs, bhouseImgs, houseImgs, wallImgs, groundImgs, blockImgs, enrImgs, playerImgs, chaseImgs]) => {
-            const newLayers = [];
+    const newLayers = [];
 
-            if (skyImgs.length) {
-                newLayers.push(new Layer({
-                    name: `السماء (${skyImgs.length})`, role: 'decor',
-                    mode: 'sequence', speed: 0, scale: 1.0, offsetY: 0, gap: 0, repeat: false,
-                    imageSources: skyImgs.map(i => i.url)
-                }));
-            }
-            if (cloudImgs.length) {
-                newLayers.push(new Layer({
-                    name: `السحب (${cloudImgs.length})`, role: 'decor',
-                    mode: 'sequence', speed: 0.5, scale: 1.0, offsetY: 0, gap: 120, randomize: cloudImgs.length > 1, repeat: true,
-                    imageSources: cloudImgs.map(i => i.url)
-                }));
-            }
-            if (bhouseImgs.length) {
-                newLayers.push(new Layer({
-                    name: `المنازل البعيدة (${bhouseImgs.length})`, role: 'decor',
-                    mode: 'sequence', speed: 2.0, scale: 1.0, offsetY: 0, gap: 0, randomize: bhouseImgs.length > 1, repeat: true,
-                    imageSources: bhouseImgs.map(i => i.url)
-                }));
-            }
-            if (wallImgs.length) {
-                newLayers.push(new Layer({
-                    name: `الجدار (${wallImgs.length})`, role: 'decor',
-                    mode: 'sequence', speed: 2.0, scale: 1.0, offsetY: 0, gap: 0, repeat: true,
-                    imageSources: wallImgs.map(i => i.url)
-                }));
-            }
-            if (houseImgs.length) {
-                newLayers.push(new Layer({
-                    name: `المنازل القريبة (${houseImgs.length})`, role: 'decor',
-                    mode: 'sequence', speed: 2.6, scale: 1.0, offsetY: 0, gap: 0, randomize: houseImgs.length > 1, repeat: true,
-                    imageSources: houseImgs.map(i => i.url)
-                }));
-            }
-            if (groundImgs.length) {
-                newLayers.push(new Layer({
-                    name: `الأرضية (${groundImgs.length})`, role: 'decor',
-                    mode: 'sequence', speed: 6.0, scale: 1.0, offsetY: 0, gap: 0, repeat: true,
-                    imageSources: groundImgs.map(i => i.url)
-                }));
-            }
-            if (blockImgs.length) {
-                newLayers.push(new Layer({
-                    name: `العقبات العشوائية (${blockImgs.length})`, role: 'obstacle',
-                    mode: 'sequence', speed: 6.0, scale: 1.0, offsetY: 0, gap: 400, randomize: blockImgs.length > 1, repeat: true,
-                    imageSources: blockImgs.map(i => i.url)
-                }));
-            }
-            if (chaseImgs.length) {
-                newLayers.push(new Layer({
-                    name: `الشخصية المطاردة الثانية (${chaseImgs.length} فريم)`, role: 'chase-player',
-                    mode: 'animation', speed: 0, x: 150, scale: 1.0, offsetY: 0, fps: 12, repeat: false,
-                    imageSources: chaseImgs.map(i => i.url)
-                }));
-            }
-            if (playerImgs.length) {
-                newLayers.push(new Layer({
-                    name: `الشخصية الرئيسية (${playerImgs.length} فريم)`, role: 'player',
-                    mode: 'animation', speed: 0, x: 650, scale: 1.0, offsetY: 0, fps: 12, repeat: false,
-                    imageSources: playerImgs.map(i => i.url)
-                }));
-            }
+    if (buckets.sky.length) {
+        newLayers.push(new Layer({
+            name: `السماء (${buckets.sky.length})`, role: 'decor',
+            mode: 'sequence', speed: 0, scale: 1.0, offsetY: 0, gap: 0, repeat: false,
+            imageSources: buckets.sky.map(i => i.url)
+        }));
+    }
+    if (buckets.cloud.length) {
+        newLayers.push(new Layer({
+            name: `السحب (${buckets.cloud.length})`, role: 'decor',
+            mode: 'sequence', speed: 0.5, scale: 1.0, offsetY: 0, gap: 120,
+            randomize: buckets.cloud.length > 1, repeat: true,
+            imageSources: buckets.cloud.map(i => i.url)
+        }));
+    }
+    if (buckets.bhouse.length) {
+        newLayers.push(new Layer({
+            name: `المنازل البعيدة (${buckets.bhouse.length})`, role: 'decor',
+            mode: 'sequence', speed: 2.0, scale: 1.0, offsetY: 0, gap: 0,
+            randomize: buckets.bhouse.length > 1, repeat: true,
+            imageSources: buckets.bhouse.map(i => i.url)
+        }));
+    }
+    if (buckets.wall.length) {
+        newLayers.push(new Layer({
+            name: `الجدار (${buckets.wall.length})`, role: 'decor',
+            mode: 'sequence', speed: 2.0, scale: 1.0, offsetY: 0, gap: 0, repeat: true,
+            imageSources: buckets.wall.map(i => i.url)
+        }));
+    }
+    if (buckets.house.length) {
+        newLayers.push(new Layer({
+            name: `المنازل القريبة (${buckets.house.length})`, role: 'decor',
+            mode: 'sequence', speed: 2.6, scale: 1.0, offsetY: 0, gap: 0,
+            randomize: buckets.house.length > 1, repeat: true,
+            imageSources: buckets.house.map(i => i.url)
+        }));
+    }
+    if (buckets.ground.length) {
+        newLayers.push(new Layer({
+            name: `الأرضية (${buckets.ground.length})`, role: 'decor',
+            mode: 'sequence', speed: 6.0, scale: 1.0, offsetY: 0, gap: 0, repeat: true,
+            imageSources: buckets.ground.map(i => i.url)
+        }));
+    }
+    if (buckets.block.length) {
+        newLayers.push(new Layer({
+            name: `العقبات العشوائية (${buckets.block.length})`, role: 'obstacle',
+            mode: 'sequence', speed: 6.0, scale: 1.0, offsetY: 0, gap: 400,
+            randomize: buckets.block.length > 1, repeat: true,
+            imageSources: buckets.block.map(i => i.url)
+        }));
+    }
+    if (buckets.chasePlayer.length) {
+        newLayers.push(new Layer({
+            name: `الشخصية المطاردة الثانية (${buckets.chasePlayer.length} فريم)`, role: 'chase-player',
+            mode: 'animation', speed: 0, x: 150, scale: 1.0, offsetY: 0, fps: 12, repeat: false,
+            imageSources: buckets.chasePlayer.map(i => i.url)
+        }));
+    }
+    if (buckets.player.length) {
+        newLayers.push(new Layer({
+            name: `الشخصية الرئيسية (${buckets.player.length} فريم)`, role: 'player',
+            mode: 'animation', speed: 0, x: 650, scale: 1.0, offsetY: 0, fps: 12, repeat: false,
+            imageSources: buckets.player.map(i => i.url)
+        }));
+    }
 
-            if (newLayers.length > 0) {
-                layers = newLayers;
-                resetScene();
-                renderLayersUI();
-                showImportToast('تم استيراد الموارد تلقائياً من مستودع game-assets!');
-                return true;
-            }
-            return false;
-        })
-    ]);
-}
-
-async function autoLoadGameAssetsFromRepo() {
-    const { enabled, owner, repo, folder, branch } = GITHUB_REPO_CONFIG;
-    if (!enabled) return false;
-
-    const cleanFolder = folder.replace(/^\/+|\/+$/g, '');
-    const apiUrl = `https://api.github.com/repos/${owner}/${repo}/contents/${cleanFolder}?ref=${branch}`;
-
-    try {
-        const res = await fetch(apiUrl);
-        if (!res.ok) throw new Error(`GitHub API HTTP ${res.status}`);
-        const items = await res.json();
-        if (!Array.isArray(items)) return false;
-
-        const fileEntries = items
-            .filter(entry => entry.type === 'file')
-            .map(entry => ({
-                name: entry.name,
-                getUrl: async () => entry.download_url || (cleanFolder ? `${cleanFolder}/${entry.name}` : entry.name)
-            }));
-
-        return await classifyAndLoadEntries(fileEntries);
-    } catch (err) {
-        console.warn('فشل الاستيراد التلقائي من المستودع:', err);
-        return false;
+    if (newLayers.length > 0) {
+        layers = newLayers;
+        resetScene();
+        renderLayersUI();
+        showImportToast(successMessage);
+    } else {
+        showImportToast('لم يتم العثور على صور مطابقة للأسماء المعتمدة.');
     }
 }
       let customLevelData = {
@@ -676,17 +628,7 @@ function updateChaseAI(deltaTime) {
             return img._opaqueBounds;
         }
 
-       window.onload = async () => {
-    canvas = document.getElementById('parallaxCanvas');
-    ctx = canvas.getContext('2d');
-    changeResolution('1920x1080');
-    loadDemoPresets();
-    renderLayersUI();
-    updateGameStatsUI();
-    requestAnimationFrame(gameLoop);
-
-    await autoLoadGameAssetsFromRepo();
-};
+        
 
         class Layer {
             constructor(config) {
@@ -722,6 +664,7 @@ function updateChaseAI(deltaTime) {
                 let loadedCount = 0;
                 this.imageSources.forEach((src, idx) => {
                     const img = new Image();
+                    img.crossOrigin = 'anonymous';
                     img.src = src;
                     img.itemType = this.imageTypes[idx] || (idx === 1 ? 'heart' : 'coin');
                     img.onload = () => {
@@ -919,6 +862,7 @@ if (this.images.length > 1 && this.fps > 0 && !isPlayerJumping && !isPlayerSlidi
                         const scaleFactor = (canvas.height / img.naturalHeight) * this.scale;
                         const drawWidth = img.naturalWidth * scaleFactor;
                         const drawHeight = canvas.height * this.scale;
+                        
                         const activeOffsetY = tile.customOffsetY !== undefined ? tile.customOffsetY : this.offsetY;
                         const drawY = canvas.height - drawHeight - activeOffsetY;
 
@@ -1043,15 +987,16 @@ if (this.images.length > 1 && this.fps > 0 && !isPlayerJumping && !isPlayerSlidi
     zayt: 90,
     sawma3a: 220
 };
-            function getGiftBox(tile, drawX, drawWidth, drawY) {
+function getGiftBox(drawX, drawWidth, drawY) {
     const giftSize = 250;
     return {
-        x: drawX + (drawWidth - 0) / 2,
+        x: drawX + (drawWidth - giftSize) / 2,
         y: drawY + 450,
         w: giftSize,
         h: giftSize
     };
 }
+
             if (!isPlaying || gameState.isGameOver) return;
 
             const playerLayer = layers.find(l => l.role === 'player' && l.visible);
@@ -1086,7 +1031,8 @@ if (this.images.length > 1 && this.fps > 0 && !isPlayerJumping && !isPlayerSlidi
                     const scaleFactor = (canvas.height / img.naturalHeight) * layer.scale;
                     const drawWidth = img.naturalWidth * scaleFactor;
                     const drawHeight = canvas.height * layer.scale;
-                    const activeOffsetY = tile.customOffsetY !== undefined ? tile.customOffsetY : this.offsetY;
+                    const activeOffsetY = tile.customOffsetY !== undefined ? tile.customOffsetY : layer.offsetY;
+                    
                     const drawY = canvas.height - drawHeight - activeOffsetY;
 
                     if (drawX > canvas.width) break;
@@ -1134,8 +1080,8 @@ if (this.images.length > 1 && this.fps > 0 && !isPlayerJumping && !isPlayerSlidi
                                                      (prevBottom <= itemBox.y + landingTolerance) &&
                                                      (playerBox.bottom >= itemBox.y - 6) &&
                                                      (playerBox.bottom <= itemBox.y + landingTolerance);
-                                                     if (tile.gift && !tile.gift.collected && !tile.collected) {
-    const gBox = getGiftBox(tile, drawX, drawWidth, drawY);
+                                                  if (tile.gift && !tile.gift.collected && !tile.collected) {
+    const gBox = getGiftBox(drawX, drawWidth, drawY);
     if (checkRectOverlap(playerBox, gBox)) {
         tile.gift.collected = true;
         playGiftSound(tile.gift.key);
@@ -1647,178 +1593,32 @@ function drawGameHUD() {
             document.getElementById('stat-hearts').innerText = gameState.hearts;
         }
 let slidePlayerImage = null;
-        function handleFolderUpload(event) {
-            const files = Array.from(event.target.files).filter(f => f.type.startsWith('image/'));
-            if (!files.length) return;
+     function handleFolderUpload(event) {
+    const files = Array.from(event.target.files).filter(f => f.type.startsWith('image/'));
+    if (!files.length) return;
 
-            const naturalSort = (a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' });
-            files.sort(naturalSort);
+    Promise.all(files.map(file => new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onload = (e) => resolve({ name: file.name, url: e.target.result });
+        reader.readAsDataURL(file);
+    }))).then(entries => {
+        processAssetEntries(entries, 'تم استيراد المجلد المحلي بنجاح!');
+    });
 
-            const buckets = {
-                sky: [], cloud: [], bhouse: [], house: [],
-                wall: [], ground: [], block: [], enr: [], player: [], chasePlayer: []
-            };
-
-            files.forEach(file => {
-                const baseName = file.name.replace(/\.[^/.]+$/, "").toLowerCase().trim();
-                
-                // التقاط الهدايا المخفية بالأسماء المطلوبة: m9raj, nba9, zayt, cih
-                if (['m9raj', 'nba9', 'zayt', 'cih','enr1','enr2','sawma3a','zaytoun','iphon','tmar','wlma','t3am'].includes(baseName)) {
-                    const reader = new FileReader();
-                    reader.onload = (e) => {
-                        const giftImg = new Image();
-                        giftImg.src = e.target.result;
-                        hiddenGiftImages[baseName] = giftImg;
-                    };
-                    reader.readAsDataURL(file);
-                    return;
-                }
-                if (baseName === 'avatar_p') {
-                    const reader = new FileReader();
-                    reader.onload = (e) => {
-                        const img = new Image();
-                        img.src = e.target.result;
-                        avatarPlayerImg = img;
-                    };
-                    reader.readAsDataURL(file);
-                    return;
-                }
-                if (baseName === 'avatar_cp') {
-                    const reader = new FileReader();
-                    reader.onload = (e) => {
-                        const img = new Image();
-                        img.src = e.target.result;
-                        avatarChaserImg = img;
-                    };
-                    reader.readAsDataURL(file);
-                    return;
-                }
-                if (baseName === 'down') {
-    const reader = new FileReader();
-    reader.onload = (e) => {
-        const img = new Image();
-        img.src = e.target.result;
-        img.onload = () => computeImageOpaqueBounds(img);
-        slidePlayerImage = img;
-    };
-    reader.readAsDataURL(file);
-    return;
+    event.target.value = '';
 }
-                if (baseName.startsWith('sky')) buckets.sky.push(file);
-                else if (baseName.startsWith('cloud')) buckets.cloud.push(file);
-                else if (baseName.startsWith('bhouse')) buckets.bhouse.push(file);
-                else if (baseName.startsWith('house')) buckets.house.push(file);
-                else if (baseName.startsWith('wall')) buckets.wall.push(file);
-                else if (baseName.startsWith('ground')) buckets.ground.push(file);
-                else if (baseName.startsWith('block')) buckets.block.push(file);
-                else if (baseName.startsWith('enr')) buckets.enr.push(file);
-                else if (/^p\d+$/.test(baseName)) buckets.player.push(file);
-                else if (/^cp\d+$/.test(baseName) || baseName.startsWith('chase')) buckets.chasePlayer.push(file);
-            });
 
-            const readFilesAsDataUrls = (fileList) => {
-                return Promise.all(fileList.map(file => new Promise((resolve) => {
-                    const reader = new FileReader();
-                    reader.onload = (e) => resolve({
-                        url: e.target.result,
-                        name: file.name.toLowerCase()
-                    });
-                    reader.readAsDataURL(file);
-                })));
-            };
-
-            Promise.all([
-                readFilesAsDataUrls(buckets.sky),
-                readFilesAsDataUrls(buckets.cloud),
-                readFilesAsDataUrls(buckets.bhouse),
-                readFilesAsDataUrls(buckets.house),
-                readFilesAsDataUrls(buckets.wall),
-                readFilesAsDataUrls(buckets.ground),
-                readFilesAsDataUrls(buckets.block),
-                readFilesAsDataUrls(buckets.enr),
-                readFilesAsDataUrls(buckets.player),
-                readFilesAsDataUrls(buckets.chasePlayer)
-            ]).then(([skyImgs, cloudImgs, bhouseImgs, houseImgs, wallImgs, groundImgs, blockImgs, enrImgs, playerImgs, chaseImgs]) => {
-                const newLayers = [];
-
-                if (skyImgs.length) {
-                    newLayers.push(new Layer({
-                        name: `السماء (${skyImgs.length})`, role: 'decor',
-                        mode: 'sequence', speed: 0, scale: 1.0, offsetY: 0, gap: 0, repeat: false,
-                        imageSources: skyImgs.map(i => i.url)
-                    }));
-                }
-                if (cloudImgs.length) {
-                    newLayers.push(new Layer({
-                        name: `السحب (${cloudImgs.length})`, role: 'decor',
-                        mode: 'sequence', speed: 0.5, scale: 1.0, offsetY: 0, gap: 120, randomize: cloudImgs.length > 1, repeat: true,
-                        imageSources: cloudImgs.map(i => i.url)
-                    }));
-                }
-                if (bhouseImgs.length) {
-                    newLayers.push(new Layer({
-                        name: `المنازل البعيدة (${bhouseImgs.length})`, role: 'decor',
-                        mode: 'sequence', speed: 2.0, scale: 1.0, offsetY: 0, gap: 0, randomize: bhouseImgs.length > 1, repeat: true,
-                        imageSources: bhouseImgs.map(i => i.url)
-                    }));
-                }
-                if (wallImgs.length) {
-                    newLayers.push(new Layer({
-                        name: `الجدار (${wallImgs.length})`, role: 'decor',
-                        mode: 'sequence', speed: 2.0, scale: 1.0, offsetY: 0, gap: 0, repeat: true,
-                        imageSources: wallImgs.map(i => i.url)
-                    }));
-                }
-                if (houseImgs.length) {
-                    newLayers.push(new Layer({
-                        name: `المنازل القريبة (${houseImgs.length})`, role: 'decor',
-                        mode: 'sequence', speed: 2.6, scale: 1.0, offsetY: 0, gap: 0, randomize: houseImgs.length > 1, repeat: true,
-                        imageSources: houseImgs.map(i => i.url)
-                    }));
-                }
-                if (groundImgs.length) {
-                    newLayers.push(new Layer({
-                        name: `الأرضية (${groundImgs.length})`, role: 'decor',
-                        mode: 'sequence', speed: 6.0, scale: 1.0, offsetY: 0, gap: 0, repeat: true,
-                        imageSources: groundImgs.map(i => i.url)
-                    }));
-                }
-                if (blockImgs.length) {
-                    newLayers.push(new Layer({
-                        name: `العقبات العشوائية (${blockImgs.length})`, role: 'obstacle',
-                        mode: 'sequence', speed: 6.0, scale: 1.0, offsetY: 0, gap: 400, randomize: blockImgs.length > 1, repeat: true,
-                        imageSources: blockImgs.map(i => i.url)
-                    }));
-                }
-                
-                if (chaseImgs.length) {
-                    newLayers.push(new Layer({
-                        name: `الشخصية المطاردة الثانية (${chaseImgs.length} فريم)`, role: 'chase-player',
-                        mode: 'animation', speed: 0, x: 150, scale: 1.0, offsetY: 0, fps: 12, repeat: false,
-                        imageSources: chaseImgs.map(i => i.url)
-                    }));
-                }
-                if (playerImgs.length) {
-                    newLayers.push(new Layer({
-                        name: `الشخصية الرئيسية (${playerImgs.length} فريم)`, role: 'player',
-                        mode: 'animation', speed: 0, x: 650, scale: 1.0, offsetY: 0, fps: 12, repeat: false,
-                        imageSources: playerImgs.map(i => i.url)
-                    }));
-                }
-
-                if (newLayers.length > 0) {
-                    layers = newLayers;
-                    resetScene();
-                    renderLayersUI();
-                    showImportToast(`تم استيراد الطبقات والهدايا المخفية بنجاح!`);
-                } else {
-                    showImportToast(`لم يتم العثور على صور مطابقة.`);
-                }
-
-                event.target.value = '';
-            });
-        }
-
+window.onload = () => {
+    canvas = document.getElementById('parallaxCanvas');
+    ctx = canvas.getContext('2d');
+    changeResolution('1920x1080');
+    loadDemoPresets();
+    renderLayersUI();
+    updateGameStatsUI();
+    autoLoadFromGitHub();
+    requestAnimationFrame(gameLoop);
+    
+};
         function showImportToast(htmlMsg) {
             const toast = document.getElementById('import-toast');
             const msgEl = document.getElementById('import-toast-msg');

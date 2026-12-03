@@ -445,9 +445,17 @@
             shakeIntensity: 0,
             flashAlpha: 0,
             particles: [],
-            floatingTexts: []
+            floatingTexts: [],
+            gameOverSoundPlayed: false,
         };
-
+function triggerGameOver() {
+    if (gameState.isGameOver) return;
+    gameState.isGameOver = true;
+    if (!gameState.gameOverSoundPlayed) {
+        gameState.gameOverSoundPlayed = true;
+        playGiftSound('m6');
+    }
+}
         const playerPhysics = {
             vy: 0,
             jumpOffset: 0,
@@ -546,7 +554,7 @@
                 updateGameStatsUI();
 
                 if (gameState.hearts <= 0) {
-                    gameState.isGameOver = true;
+                    triggerGameOver();
                 }
             }
 
@@ -1155,7 +1163,7 @@
                                     }
                                     updateGameStatsUI();
                                     if (gameState.hearts <= 0) {
-                                        gameState.isGameOver = true;
+                                        triggerGameOver();
                                     }
                                 }
                             }
@@ -1175,7 +1183,8 @@
                                 updateGameStatsUI();
 
                                 if (gameState.hearts <= 0) {
-                                    gameState.isGameOver = true;
+                                                    triggerGameOver();
+
                                 }
                             }
                         }
@@ -1544,12 +1553,10 @@
                 ctx.fillStyle = '#fb7185';
                 ctx.font = '900 54px Cairo, sans-serif';
                 ctx.fillText('Game over!', canvas.width / 2, cardY + 55);
-
                 ctx.fillStyle = '#fde047';
                 ctx.font = '800 36px Cairo, sans-serif';
                 ctx.fillText(` Final result: ${totalScore}`, canvas.width / 2, cardY + 145);
 
-                
             }
 
             ctx.restore();
@@ -1833,12 +1840,12 @@
             gameState.coins = 0;
             gameState.score = 0;
             gameState.hearts = 3;
-            gameState.isGameOver = false;
             gameState.shakeTimer = 0;
             gameState.flashAlpha = 0;
             gameState.particles = [];
             gameState.floatingTexts = [];
-
+            gameState.isGameOver = false;
+gameState.gameOverSoundPlayed = false;
             playerPhysics.vy = 0;
             playerPhysics.jumpOffset = 0;
             playerPhysics.prevJumpOffset = 0;

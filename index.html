@@ -219,7 +219,7 @@
                 'm9raj', 'nba9', 'zayt', 'cih', 'enr1', 'enr2',
                 'sawma3a', 'zaytoun', 'iphon', 'tmar', 'wlma', 't3am'
             ];
-
+            const gameOverNames = Array.from({ length: 16 }, (_, i) => `m${i + 1}`);
             let completedCount = 0;
             const totalCount = Math.max(1, sorted.length);
 
@@ -244,7 +244,12 @@
 
             for (const item of sorted) {
                 const baseName = item.name.replace(/\.[^/.]+$/, '').toLowerCase().trim();
-
+                if (gameOverNames.includes(baseName)) {
+    specialTasks.push(loadImageAsync(item.url, `Loading ${baseName}...`).then(img => {
+        if (img) gameOverImages[baseName] = img;
+    }));
+    continue;
+}
                 if (giftNames.includes(baseName)) {
                     specialTasks.push(loadImageAsync(item.url, ` ${baseName}`).then(img => {
                         if (img) hiddenGiftImages[baseName] = img;
@@ -424,7 +429,7 @@
         let lastFpsUpdate = performance.now();
         let layers = [];
         let showHitboxes = false;
-
+        let gameOverImages = {}; // لتخزين صور m1.png إلى m16.png
         let hiddenGiftImages = {};
         let giftAudioCache = {};
         let avatarPlayerImg = null;
@@ -447,13 +452,20 @@
             particles: [],
             floatingTexts: [],
             gameOverSoundPlayed: false,
+            gameOverKey: null,
         };
 function triggerGameOver() {
     if (gameState.isGameOver) return;
     gameState.isGameOver = true;
+
+    if (!gameState.gameOverKey) {
+        const randNum = Math.floor(Math.random() * 16) + 1; // 1 إلى 16
+        gameState.gameOverKey = `m${randNum}`;
+    }
+
     if (!gameState.gameOverSoundPlayed) {
         gameState.gameOverSoundPlayed = true;
-        playGiftSound('m6');
+        playGiftSound(gameState.gameOverKey);
     }
 }
         const playerPhysics = {
@@ -1532,33 +1544,37 @@ function triggerGameOver() {
             ctx.roundRect(barX + 3, barY + 3, (barW - 6) * dangerRatio, barH - 6, 5);
             ctx.fill();
 
-            if (gameState.isGameOver) {
-                ctx.fillStyle = 'rgba(2, 6, 23, 0.78)';
-                ctx.fillRect(0, 0, canvas.width, canvas.height);
+       if (gameState.isGameOver) {
+    // خلفية داكنة خفيفة
+    ctx.fillStyle = 'rgba(2, 6, 23, 0.65)';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-                const cardW = 640;
-                const cardH = 260;
-                const cardX = (canvas.width - cardW) / 2;
-                const cardY = (canvas.height - cardH) / 2;
+    // رسم الصورة العشوائية بالارتفاع الكامل (1080 بكسل)
+    drawGameOverImage();
 
-                ctx.fillStyle = '#0f172a';
-                ctx.strokeStyle = '#facc15';
-                ctx.lineWidth = 5;
-                ctx.beginPath();
-                ctx.roundRect(cardX, cardY, cardW, cardH, 28);
-                ctx.fill();
-                ctx.stroke();
+    // بطاقة النتيجة فوق الصورة
+    const cardW = 440;
+    const cardH = 90;
+    const cardX = (canvas.width - cardW) / 2;
+const cardY = (canvas.height - cardH) / 2;
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+    ctx.strokeStyle = '#facc15';
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.roundRect(cardX, cardY, cardW, cardH, 28);
+    ctx.fill();
+    ctx.stroke();
 
-                ctx.textAlign = 'center';
-                ctx.fillStyle = '#fb7185';
-                ctx.font = '900 54px Cairo, sans-serif';
-                ctx.fillText('Game over!', canvas.width / 2, cardY + 55);
-                ctx.fillStyle = '#fde047';
-                ctx.font = '800 36px Cairo, sans-serif';
-                ctx.fillText(` Final result: ${totalScore}`, canvas.width / 2, cardY + 145);
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#fb7185';
+    ctx.font = '900 24px Cairo, sans-serif';
+    ctx.fillText('Game over!', canvas.width / 2, cardY + 25);
 
-            }
-
+    ctx.fillStyle = '#fde047';
+    ctx.font = '800 16px Cairo, sans-serif';
+    ctx.fillText(`النتيجة النهائية: ${totalScore}`, canvas.width / 2, cardY + 55);
+  
+}
             ctx.restore();
         }
 
@@ -1846,6 +1862,7 @@ function triggerGameOver() {
             gameState.floatingTexts = [];
             gameState.isGameOver = false;
 gameState.gameOverSoundPlayed = false;
+gameState.gameOverKey = null;
             playerPhysics.vy = 0;
             playerPhysics.jumpOffset = 0;
             playerPhysics.prevJumpOffset = 0;
@@ -1882,8 +1899,44 @@ gameState.gameOverSoundPlayed = false;
                 if (l.mode === 'sequence') l.rebuildStrip();
             });
         }
+function drawGameOverImage() {
+    if (!gameState.isGameOver || !gameState.gameOverKey) return;
 
-        function gameLoop(timestamp) {
+    const key = gameState.gameOverKey;
+    let img = gameOverImages[key];
+
+    if (!img) {
+        const fallbackUrl =
+            giftAudioUrls[key]
+                ? giftAudioUrls[key].replace(/\.(mp3|wav|ogg)(\?.*)?$/i, '.png$2')
+                : `https://raw.githubusercontent.com/${GITHUB_REPO_OWNER}/${GITHUB_REPO_NAME}/main/${key}.png`;
+
+        const tempImg = new Image();
+        tempImg.crossOrigin = 'anonymous';
+        tempImg.onload = () => {
+            gameOverImages[key] = tempImg;
+        };
+        tempImg.src = fallbackUrl;
+        gameOverImages[key] = tempImg;
+        img = tempImg;
+    }
+
+    if (img && img.complete && img.naturalWidth > 0) {
+        // بما أن ارتفاع الكانفاس هو 1080، يتم رسم الصورة بارتفاع 1080 كاملاً
+        const targetH = 1080; 
+        const ratio = targetH / img.naturalHeight;
+        const targetW = img.naturalWidth * ratio;
+
+        // توسيط الصورة أفقياً في منتصف الشاشة (1920)
+        const drawX = (canvas.width - targetW) / 2;
+        const drawY = 0; // تبدأ من أعلى الشاشة (0) لتمتد على كامل الارتفاع 1080
+
+        ctx.save();
+        ctx.drawImage(img, drawX, drawY, targetW, targetH);
+        ctx.restore();
+    }
+}  
+function gameLoop(timestamp) {
             const deltaTime = Math.min(0.05, (timestamp - lastTime) / 1000);
             lastTime = timestamp;
 
@@ -1905,11 +1958,17 @@ gameState.gameOverSoundPlayed = false;
 
             updatePlayerPhysics(deltaTime);
             updateChaseAI(deltaTime);
+            
             layers.forEach(layer => {
-                layer.update(deltaTime);
-                layer.draw(ctx);
-            });
-
+    layer.update(deltaTime);
+    if (
+        gameState.isGameOver &&
+        (layer.role === 'player' || layer.role === 'chase-player')
+    ) {
+        return;
+    }
+    layer.draw(ctx);
+});
             checkCollisions();
             updateAndDrawEffects(deltaTime);
             ctx.restore();

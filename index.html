@@ -442,7 +442,8 @@
             hearts: 3,
             maxHearts: 3,
             isGameOver: false,
-            isLoading: true,
+            isLoading: false,
+            hasStarted: false,
             loadingProgress: 0,
             targetLoadingProgress: 0,
             loadingStatusText: 'Preparing the game...',
@@ -1287,7 +1288,73 @@ function triggerGameOver() {
                 gameState.flashAlpha = Math.max(0, gameState.flashAlpha - deltaTime * 1.4);
             }
         }
+function drawStartScreen() {
+            ctx.save();
 
+            // رسم الخلفية
+            if (loadingBgImg && loadingBgImg.complete && loadingBgImg.naturalWidth > 0) {
+                ctx.drawImage(loadingBgImg, 0, 0, canvas.width, canvas.height);
+                ctx.fillStyle = 'rgba(10, 15, 30, 0.36)';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+            } else {
+                const bgGrad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+                bgGrad.addColorStop(0, '#0f172a');
+                bgGrad.addColorStop(0.5, '#1e1b4b');
+                bgGrad.addColorStop(1, '#312e81');
+                ctx.fillStyle = bgGrad;
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+            }
+
+            // تأثير نبض خفيف للزر
+            const pulse = 1 + Math.sin(performance.now() * 0.005) * 0.03;
+            const btnW = 460;
+            const btnH = 115;
+            const btnX = (canvas.width - btnW) / 2;
+            const btnY = canvas.height * 0.70;
+
+            // حفظ إحداثيات الزر لاكتشاف النقر عليه
+            window.startBtnRect = { x: btnX, y: btnY, w: btnW, h: btnH };
+
+            ctx.translate(canvas.width / 2, btnY + btnH / 2);
+            ctx.scale(pulse, pulse);
+            ctx.translate(-canvas.width / 2, -(btnY + btnH / 2));
+
+            // تدرج الزر الذهبي
+            const btnGrad = ctx.createLinearGradient(btnX, btnY, btnX, btnY + btnH);
+            btnGrad.addColorStop(0, '#fde047');
+            btnGrad.addColorStop(0.5, '#facc15');
+            btnGrad.addColorStop(1, '#eab308');
+
+            ctx.shadowColor = 'rgba(250, 204, 21, 0.5)';
+            ctx.shadowBlur = 30;
+            ctx.fillStyle = btnGrad;
+            ctx.strokeStyle = '#000000';
+            ctx.lineWidth = 7;
+
+            ctx.beginPath();
+            ctx.roundRect(btnX, btnY, btnW, btnH, 32);
+            ctx.fill();
+            ctx.stroke();
+            ctx.shadowBlur = 0;
+
+            // لمعة علوية داخل الزر
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
+            ctx.beginPath();
+            ctx.roundRect(btnX + 14, btnY + 10, btnW - 28, 30, 16);
+            ctx.fill();
+
+            // نص الزر
+            ctx.font = '900 48px Cairo, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.lineWidth = 8;
+            ctx.strokeStyle = '#000000';
+            ctx.strokeText('▶  Start Game', canvas.width / 2, btnY + btnH / 2 + 2);
+            ctx.fillStyle = '#ffffff';
+            ctx.fillText('▶  Start Game', canvas.width / 2, btnY + btnH / 2 + 2);
+
+            ctx.restore();
+        }
         function drawLoadingOverlay(deltaTime) {
             // تحريك النسبة بسلاسة نحو الهدف الحقيقي
             if (gameState.loadingProgress < gameState.targetLoadingProgress) {
@@ -1625,7 +1692,7 @@ const cardY = (canvas.height - cardH) / 2;
             if (hEl) hEl.innerText = gameState.hearts;
         }
 
-        window.onload = () => {
+window.onload = () => {
             canvas = document.getElementById('parallaxCanvas');
             ctx = canvas.getContext('2d');
             changeResolution('1920x1080');
@@ -1635,11 +1702,16 @@ const cardY = (canvas.height - cardH) / 2;
 
             loadDemoPresets();
             updateGameStatsUI();
-            autoLoadFromGitHub();
+            setLoadingVisibility(true); // إخفاء أزرار التحكم السفلية في البداية
             requestAnimationFrame(gameLoop);
         };
 
- 
+ function startGame() {
+            if (gameState.hasStarted) return;
+            gameState.hasStarted = true;
+            lockLandscapeOrientation(); // تفعيل ملء الشاشة والوضع الأفقي بضغطة المستخدم
+            autoLoadFromGitHub();       // بدء التحميل وإظهار شريط الـ Progress
+        }
         function createPresetGraphic(type, variant = 0) {
             const tempCanvas = document.createElement('canvas');
             const tctx = tempCanvas.getContext('2d');
@@ -1942,6 +2014,14 @@ function gameLoop(timestamp) {
 
             ctx.clearRect(0, 0, canvas.width, canvas.height);
 
+            // 1. إذا لم تبدأ اللعبة بعد، اعرض زر البداية
+            if (!gameState.hasStarted) {
+                drawStartScreen();
+                requestAnimationFrame(gameLoop);
+                return;
+            }
+
+            // 2. بعد الضغط على الزر، اعرض شريط التحميل (Progress)
             if (gameState.isLoading) {
                 drawLoadingOverlay(deltaTime);
                 requestAnimationFrame(gameLoop);
@@ -1978,10 +2058,7 @@ function gameLoop(timestamp) {
             requestAnimationFrame(gameLoop);
         }
 
-        function handleCanvasPointerDown(e) {
-            if (gameState.isLoading) return;
-            lockLandscapeOrientation();
-
+function handleCanvasPointerDown(e) {
             const rect = canvas.getBoundingClientRect();
             const isPortraitRotated = window.innerHeight > window.innerWidth;
             let clickX, clickY;
@@ -1993,6 +2070,20 @@ function gameLoop(timestamp) {
                 clickX = ((e.clientX - rect.left) / rect.width) * canvas.width;
                 clickY = ((e.clientY - rect.top) / rect.height) * canvas.height;
             }
+
+            // التحقق من الضغط على زر بداية اللعبة
+            if (!gameState.hasStarted) {
+                if (window.startBtnRect) {
+                    const s = window.startBtnRect;
+                    if (clickX >= s.x && clickX <= s.x + s.w && clickY >= s.y && clickY <= s.y + s.h) {
+                        startGame();
+                    }
+                }
+                return;
+            }
+
+            if (gameState.isLoading) return;
+            lockLandscapeOrientation();
 
             if (window.pauseBtnRect) {
                 const b = window.pauseBtnRect;

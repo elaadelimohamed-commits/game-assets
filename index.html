@@ -95,11 +95,47 @@
     <script>
         const GITHUB_REPO_OWNER = 'elaadelimohamed-commits';
         const GITHUB_REPO_NAME = 'game-assets';
-        const LOADING_BG_SRC = '1ac99f67.jpeg';
+        const LOADING_BG_SRC = 'bg.png';
 
         let loadingBgImg = null;
         let giftAudioUrls = {};
+const BG_MUSIC_SRC = `https://raw.githubusercontent.com/${GITHUB_REPO_OWNER}/${GITHUB_REPO_NAME}/main/bgmusic.mp3`;
+        let bgMusicAudio = null;
+        let isBgMusicMuted = false;
 
+        function initBackgroundMusic(src = BG_MUSIC_SRC) {
+            if (!src) return;
+            if (!bgMusicAudio) {
+                bgMusicAudio = new Audio();
+                bgMusicAudio.loop = true;
+                bgMusicAudio.volume = 0.35;
+                bgMusicAudio.preload = 'auto';
+                bgMusicAudio.addEventListener('error', () => {
+                    // تجاهل الخطأ بهدوء إذا لم يكن ملف music.mp3 موجوداً بعد
+                });
+            }
+            if (bgMusicAudio.src !== src) {
+                bgMusicAudio.src = src;
+            }
+        }
+
+        function playBackgroundMusic() {
+            if (!bgMusicAudio || isBgMusicMuted) return;
+            const p = bgMusicAudio.play();
+            if (p && typeof p.catch === 'function') {
+                p.catch(() => {});
+            }
+        }
+
+        function toggleBackgroundMusic() {
+            isBgMusicMuted = !isBgMusicMuted;
+            if (!bgMusicAudio) return;
+            if (isBgMusicMuted) {
+                bgMusicAudio.pause();
+            } else {
+                playBackgroundMusic();
+            }
+        }
         async function lockLandscapeOrientation() {
             try {
                 if (document.documentElement.requestFullscreen && !document.fullscreenElement) {
@@ -1512,6 +1548,24 @@ function drawStartScreen() {
             const pauseSize = 95;
             const pauseX = canvas.width - pauseSize - 35;
             const pauseY = 28;
+            const musicSize = 80;
+        const musicX = pauseX - musicSize - 18;
+        const musicY = 35;
+        window.musicBtnRect = { x: musicX, y: musicY, w: musicSize, h: musicSize };
+
+        ctx.fillStyle = isBgMusicMuted ? '#475569' : '#38bdf8';
+        ctx.strokeStyle = '#000000';
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.roundRect(musicX, musicY, musicSize, musicSize, 18);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.font = '900 36px Cairo, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText(isBgMusicMuted ? '🔇' : '🎵', musicX + musicSize / 2, musicY + musicSize / 2 + 2);
             window.pauseBtnRect = { x: pauseX, y: pauseY, w: pauseSize, h: pauseSize };
 
             const pauseGrad = ctx.createLinearGradient(pauseX, pauseY, pauseX, pauseY + pauseSize);
@@ -1640,6 +1694,7 @@ const cardY = (canvas.height - cardH) / 2;
     ctx.fillStyle = '#fde047';
     ctx.font = '800 16px Cairo, sans-serif';
     ctx.fillText(`النتيجة النهائية: ${totalScore}`, canvas.width / 2, cardY + 55);
+
   
 }
             ctx.restore();
@@ -1709,8 +1764,10 @@ window.onload = () => {
  function startGame() {
             if (gameState.hasStarted) return;
             gameState.hasStarted = true;
-            lockLandscapeOrientation(); // تفعيل ملء الشاشة والوضع الأفقي بضغطة المستخدم
-            autoLoadFromGitHub();       // بدء التحميل وإظهار شريط الـ Progress
+            lockLandscapeOrientation();
+            initBackgroundMusic(BG_MUSIC_SRC);
+            playBackgroundMusic();
+            autoLoadFromGitHub();
         }
         function createPresetGraphic(type, variant = 0) {
             const tempCanvas = document.createElement('canvas');
@@ -2092,7 +2149,13 @@ function handleCanvasPointerDown(e) {
                     return;
                 }
             }
-
+if (window.musicBtnRect) {
+            const m = window.musicBtnRect;
+            if (clickX >= m.x && clickX <= m.x + m.w && clickY >= m.y && clickY <= m.y + m.h) {
+                toggleBackgroundMusic();
+                return;
+            }
+        }
             triggerPlayerJump();
         }
     </script>
